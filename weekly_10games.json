@@ -1,7 +1,7 @@
 {
   "target_draw": 1254,
   "based_on_last_draw": 1253,
-  "generated_at": "2026-12-10 23:07:49 KST",
+  "generated_at": "2026-12-10 23:20:19 KST",
   "method": "EV v2 (67-Feature Dual-Ridge + Recency Decay + Gambler's Fallacy + Poisson Pari-mutuel) + Multi-Start 2-Opt Max-Coverage",
   "coverage": {
     "uniq_nums": 45,
@@ -232,7 +232,7 @@
   "archive": {
     "1254": {
       "target_draw": 1254,
-      "generated_at": "2026-12-10 23:07:49 KST",
+      "generated_at": "2026-12-10 23:20:19 KST",
       "games": [
         {
           "game_no": 1,

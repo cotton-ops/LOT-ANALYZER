@@ -2349,16 +2349,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="pro-notice" id="pro-notice"></div>
     <div class="kpi-grid" id="pro-kpi-grid"></div>
 
-    <!-- 1. Pro 10-Game Portfolio + 20,000 Monte Carlo Comparison -->
+    <!-- 1. 20,000 Monte Carlo Performance Proof (Weekly Final 10 Games vs Legacy 10) -->
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title" id="pro-port-title">⚡ 프로 최적화 10게임 포트폴리오 (EV v2 + 2-Opt 커버링)</div>
-          <div class="card-sub">Multi-Start + 1-Swap 국소탐색 + 1-번호 변이 최적화로 게임 간 중복을 2개 이하(고유 3-조합 200/200 100%)로 유지하며 67-피처 EV v2 기대배당을 극대화합니다.</div>
+          <div class="card-title" id="pro-port-title">⚡ 이번 주 최종 10게임 성능 검증 (20,000회 몬테카를로 비교)</div>
+          <div class="card-sub">Multi-Start + 1-Swap 국소탐색 + 1-번호 변이 최적화로 게임 간 중복을 2개 이하(고유 3-조합 200/200 100%)로 유지하며 67-피처 EV v2 기대배당을 극대화했습니다.</div>
         </div>
-        <button class="btn-primary" id="btn-copy-pro10">📋 프로 10게임 전체 복사</button>
+        <button class="btn-primary" id="btn-goto-weekly10">🎯 이번 주 최종 10게임 보기</button>
       </div>
-      <div class="table-wrap" style="margin-bottom:16px;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -2376,7 +2376,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <tbody id="pro-mc-tbody"></tbody>
         </table>
       </div>
-      <div class="grid-2" id="pro-portfolio-grid"></div>
     </div>
 
     <!-- 2. Interactive Triple-Aware Key-Number Combinatorial Wheeling Builder -->
@@ -3734,9 +3733,9 @@ renderHistory();
     { t: "순수 비인기 vs 순수 과밀 #1", v: `${ballHtml(bestBlue.num, 'sm')} vs ${ballHtml(worstCrowd.num, 'sm')}`, s: `구조 제거 순수 Ridge 편향 (${bestBlue.num}번 vs ${worstCrowd.num}번)` },
   ].map(k => `<div class="kpi"><div class="kpi-title">${k.t}</div><div class="kpi-val">${k.v}</div><div class="kpi-sub">${k.s}</div></div>`).join("");
 
-  // 2) Monte Carlo Comparison & Pro 10-Game Portfolio
+  // 2) Monte Carlo Comparison & Weekly 10-Game Portfolio (rendered once on Tab 1)
   document.getElementById("pro-port-title").textContent =
-    `⚡ ${M.target_draw}회 프로 최적화 10게임 포트폴리오 (EV v2 + 2-Opt 커버링)`;
+    `⚡ 제 ${M.target_draw.toLocaleString()}회 최종 10게임 성능 검증 (20,000회 몬테카를로 비교)`;
   const mcO = P.mc_compare.old10, mcP = P.mc_compare.pro10;
   document.getElementById("pro-mc-tbody").innerHTML = `
     <tr>
@@ -3791,13 +3790,15 @@ renderHistory();
     </div>`;
   }
 
-  document.getElementById("pro-portfolio-grid").innerHTML = P.pro_portfolio.map(renderProCard).join("");
-  document.getElementById("btn-copy-pro10").addEventListener("click", function () {
-    const txt = P.pro_portfolio.map((g, i) => `게임${i + 1}: ${g.main.join(", ")} (+B:${g.bonus}) [EV ${g.ev_score} · ~${g.est_prize_eok}억]`).join("\n");
-    copyText(this, txt);
-  });
+  const gotoWeeklyBtn = document.getElementById("btn-goto-weekly10");
+  if (gotoWeeklyBtn) {
+    gotoWeeklyBtn.addEventListener("click", () => {
+      document.getElementById("tab-btn-rec").click();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
 
-  // Mirror the authoritative Weekly Final 10 Games directly into Tab 1 front-and-center!
+  // Render the single authoritative Weekly Final 10 Games on Tab 1 front-and-center!
   const weeklyGrid = document.getElementById("weekly-10-grid");
   const weeklyPills = document.getElementById("weekly-summary-pills");
   if (weeklyGrid && weeklyPills) {
