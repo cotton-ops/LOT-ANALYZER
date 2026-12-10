@@ -1,0 +1,54 @@
+name: Weekly Lotto Auto Update (Naver + EV v2)
+
+on:
+  schedule:
+    # 매주 일요일 오전 07:00 KST (UTC 토요일 22:00)
+    # 2026-12-13 07:00 KST (제 1,254회)부터 매주 자동 실행
+    - cron: '0 22 * * 6'
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: '새 회차가 없어도 대시보드·주간 10게임 강제 재빌드'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  update-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch latest draw from Naver & rebuild dashboard
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_build }}" = "true" ]; then
+            python update_lotto.py --force-build
+          else
+            python update_lotto.py
+          fi
+
+      - name: Run automated error checks & integrity tests
+        run: |
+          python test_lotto.py
+
+      - name: Commit and push updated data & dashboard
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data1.txt data.csv prize_history.json weekly_10games.json weekly_10games.txt lotto_data.js index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            LATEST_DRAW=$(python -c "import json; d=json.load(open('weekly_10games.json', encoding='utf-8')); print(d['based_on_last_draw'])")
+            TARGET_DRAW=$(python -c "import json; d=json.load(open('weekly_10games.json', encoding='utf-8')); print(d['target_draw'])")
+            git commit -m "chore(lotto): auto-update #${LATEST_DRAW} from Naver & generate #${TARGET_DRAW} 10 games"
+            git push
+          fi
