@@ -132,7 +132,9 @@ class TestLottoAnalyzer(unittest.TestCase):
         self.assertEqual(len(games), 10, "Weekly output must be strictly 10 games")
 
         sets = []
+        pairs = set()
         triples = set()
+        ball_counts = {}
         for idx, g in enumerate(games, 1):
             self.assertEqual(g["game_no"], idx)
             m = g["main"]
@@ -143,14 +145,28 @@ class TestLottoAnalyzer(unittest.TestCase):
             self.assertGreater(g["ev_score"], 5.0)
             self.assertGreater(g["est_prize_eok"], 10.0)
             sets.append(set(m))
+            pairs.update(combinations(m, 2))
             triples.update(combinations(m, 3))
+            for n in m:
+                ball_counts[n] = ball_counts.get(n, 0) + 1
 
-        # Max pairwise overlap <= 2 guarantees 200/200 unique triples
+        # Petersen Graph topology guarantees:
+        # - 45/45 unique numbers (30 x 1회 + 15 x 2회, max_ball_freq == 2)
+        # - 150/150 unique pairs & 200/200 unique triples
+        # - max pairwise overlap <= 1 (30 disjoint pairs + 15 single-overlap pairs)
+        ov_counts = {0: 0, 1: 0}
         for i in range(10):
             for j in range(i + 1, 10):
-                self.assertLessEqual(len(sets[i] & sets[j]), 2, f"Overlap > 2 between game {i+1} and {j+1}")
+                ov = len(sets[i] & sets[j])
+                self.assertLessEqual(ov, 1, f"Overlap > 1 between game {i+1} and {j+1}")
+                ov_counts[ov] += 1
+        self.assertEqual(ov_counts, {0: 30, 1: 15})
+        self.assertEqual(len(ball_counts), 45)
+        self.assertEqual(max(ball_counts.values()), 2)
+        self.assertEqual(sum(1 for c in ball_counts.values() if c == 1), 30)
+        self.assertEqual(sum(1 for c in ball_counts.values() if c == 2), 15)
+        self.assertEqual(len(pairs), 150)
         self.assertEqual(len(triples), 200)
-        self.assertGreaterEqual(len(set().union(*sets)), 40)
 
     def test_dashboard_html_and_data_js_integrity(self):
         js_raw = (BASE_DIR / "lotto_data.js").read_text(encoding="utf-8")

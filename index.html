@@ -390,8 +390,8 @@
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title" id="weekly-card-title">🏆 이번 주 최종 엄선 10게임 (고도화 EV v2 + 2-Opt 커버링)</div>
-          <div class="card-sub" id="weekly-card-sub">67-피처 이중정규화 Ridge + 도박사의 오류 역이용 + Poisson 파리뮤추얼 + 2-Opt 커버링으로 한 주 딱 10게임만 엄선합니다.</div>
+          <div class="card-title" id="weekly-card-title">🏆 이번 주 최종 엄선 10게임 (EV v2 + 피터슨 그래프 최대 커버링)</div>
+          <div class="card-sub" id="weekly-card-sub">67-피처 이중정규화 Ridge + 도박사의 오류 역이용 + 하드필터 해제 담금질 EV v2 + 피터슨 그래프 위상(전번호 45/45 · 쌍 150/150 · 3-조합 200/200 · 게임간 중복 ≤ 1 · 번호당 ≤ 2회)으로 주간 적중률 이론 최대치와 기대배당을 동시에 극대화합니다.</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <div class="balls" id="bonus-top-box"></div>
@@ -454,7 +454,7 @@
       <div class="card-header">
         <div>
           <div class="card-title" id="pro-port-title">⚡ 이번 주 최종 10게임 성능 검증 (20,000회 몬테카를로 비교)</div>
-          <div class="card-sub">Multi-Start + 1-Swap 국소탐색 + 1-번호 변이 최적화로 게임 간 중복을 2개 이하(고유 3-조합 200/200 100%)로 유지하며 67-피처 EV v2 기대배당을 극대화했습니다.</div>
+          <div class="card-sub">피터슨 그래프 위상(10정점·15간선·둘레 5) + 하드필터 해제 담금질 최적화로 게임 간 중복 ≤ 1(고유 쌍 150/150 · 3-조합 200/200 100%, 번호당 최대 2회)과 고합계 블루오션 포함 67-피처 EV v2 기대배당을 동시에 극대화했습니다.</div>
         </div>
         <button class="btn-primary" id="btn-goto-weekly10">🎯 이번 주 최종 10게임 보기</button>
       </div>
@@ -994,7 +994,7 @@ function hideTip() { tooltip.style.display = "none"; }
 document.title = `로또 6/45 순서·패턴 분석 대시보드 (${M.first_draw}~${M.last_draw.toLocaleString()}회 → ${M.target_draw.toLocaleString()}회 유추)`;
 document.getElementById("badge-target").textContent = `제 ${M.target_draw.toLocaleString()}회 최종 10게임`;
 document.getElementById("tab-btn-rec").textContent = `🎯 ${M.target_draw}회 최종 10게임 & 커스텀`;
-document.getElementById("weekly-card-title").textContent = `🏆 제 ${M.target_draw.toLocaleString()}회 최종 엄선 10게임 (고도화 EV v2 + 2-Opt 커버링)`;
+document.getElementById("weekly-card-title").textContent = `🏆 제 ${M.target_draw.toLocaleString()}회 최종 엄선 10게임 (EV v2 + 피터슨 최대 커버링)`;
 document.getElementById("rec-card-title").textContent = `📚 참고: 개별 통계 전략별 ${M.target_draw}회 10조합 비교 보기 (클릭하여 펼치기)`;
 document.getElementById("opt-rebound-lbl").textContent = `${M.cold_digit}끝수·${M.cold_zone_label.split("(")[0]} 반등`;
 document.getElementById("opt-cycle-lbl").textContent = `${M.mod10_digit}끝 회차·연간 주기`;
@@ -2073,8 +2073,8 @@ renderHistory();
   if (weeklyGrid && weeklyPills) {
     weeklyPills.innerHTML =
       `<span class="pill neigh">고유 커버 번호 ${mcP.uniq_nums}/45 (100%)</span>` +
-      `<span class="pill carry">고유 쌍 ${mcP.uniq_pairs}/${mcP.max_pairs} · 3-조합 ${mcP.uniq_triples}/${mcP.max_triples}</span>` +
-      `<span class="pill neigh">최소 1게임 5등↑ 확률 ${mcP.p_hit3}%</span>` +
+      `<span class="pill carry">고유 쌍 ${mcP.uniq_pairs}/${mcP.max_pairs} (100%) · 3-조합 ${mcP.uniq_triples}/${mcP.max_triples} (100%)</span>` +
+      `<span class="pill neigh">중복 ≤ ${mcP.max_overlap ?? 1} · 번호당 ≤ ${mcP.max_ball_freq ?? 2}회 · 5등↑ ${mcP.p_hit3}%</span>` +
       `<span class="pill">평균 EV v2 ${mcP.avg_ev}점 · 기대 1등 ${mcP.avg_mult}x (~${mcP.avg_est_eok}억)</span>` +
       `<span class="pill">게임당 1,000원 · 주간 총 10,000원</span>`;
     weeklyGrid.innerHTML = P.pro_portfolio.map((g, idx) => renderProCard({
@@ -2082,7 +2082,7 @@ renderHistory();
       title: `제 ${M.target_draw}회 최종 #${idx + 1}`,
     })).join("");
     document.getElementById("btn-copy-weekly10").addEventListener("click", function () {
-      const header = `[LOT-ANALYZER 제 ${M.target_draw}회 최종 엄선 10게임 | EV v2 + 2-Opt]`;
+      const header = `[LOT-ANALYZER 제 ${M.target_draw}회 최종 엄선 10게임 | EV v2 + Petersen Max-Cover]`;
       const lines = P.pro_portfolio.map((g, i) =>
         `${String(i + 1).padStart(2, "0")}. ${g.main.map(n => String(n).padStart(2, "0")).join("  ")}  (+B:${String(g.bonus).padStart(2, "0")})  [EV ${g.ev_score} · ~${g.est_prize_eok}억]`
       );
