@@ -6,6 +6,7 @@ import csv
 import json
 import py_compile
 import re
+import tempfile
 import unittest
 from itertools import combinations
 from pathlib import Path
@@ -162,6 +163,9 @@ class TestLottoAnalyzer(unittest.TestCase):
         self.assertEqual(len(ev_m["weights"]), 67)
         self.assertEqual(len(payload["pro"]["pro_portfolio"]), 10)
         self.assertGreater(payload["pro"]["validation"]["oos_r2"], 0.30)
+        self.assertIn("weekly_check", payload)
+        self.assertIn("cumulative", payload["weekly_check"])
+        self.assertIn("graded_history", payload["weekly_check"])
 
         html = (BASE_DIR / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("__TITLE_RANGE__", html)
@@ -171,6 +175,92 @@ class TestLottoAnalyzer(unittest.TestCase):
         ids_used = set(re.findall(r'getElementById\("([^"]+)"\)', html))
         missing_ids = sorted(ids_used - ids_defined)
         self.assertEqual(missing_ids, [], f"Missing DOM IDs in index.html: {missing_ids}")
+
+    def test_weekly_10games_win_check_and_reporting(self):
+        orig_doc = json.loads((BASE_DIR / "weekly_10games.json").read_text(encoding="utf-8"))
+        target_draw = int(orig_doc["target_draw"])
+        g1_main = orig_doc["games"][0]["main"]
+        g2_main = orig_doc["games"][1]["main"]
+
+        # Scenario A: Game 1 hits 5 + bonus (2nd prize), and at least 1 winner exists
+        other_num = next(n for n in range(1, 46) if n not in g1_main)
+        win_main = sorted(g1_main[:5] + [other_num])
+        win_bonus = g1_main[5]
+        fake_draw_win = {
+            "draw": target_draw,
+            "date": "20261212",
+            "main": win_main,
+            "bonus": win_bonus,
+            "r1_prize": 2500000000,
+            "r2_prize": 60000000,
+            "r3_prize": 1500000,
+            "r1_winners": 10,
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_json = Path(tmpdir) / "weekly_10games.json"
+            tmp_json.write_text(json.dumps(orig_doc, ensure_ascii=False), encoding="utf-8")
+
+            res = ul.check_weekly_10games_wins([fake_draw_win], weekly_json_path=tmp_json, save=True)
+            self.assertIsNotNone(res)
+            self.assertIn(target_draw, res["newly_graded"])
+            entry = res["archive"][str(target_draw)]
+            self.assertEqual(entry["status"], "graded")
+            self.assertTrue(entry["has_winner"])
+            self.assertGreaterEqual(entry["win_count"], 1)
+            self.assertEqual(entry["best_rank"], 2)
+            self.assertGreaterEqual(entry["total_prize"], 60000000)
+            self.assertEqual(entry["graded"][0]["rank"], 2)
+            self.assertTrue(entry["graded"][0]["bonus_hit"])
+
+            console_txt = ul.format_win_check_console(entry)
+            self.assertIn("당첨 포함!", console_txt)
+            self.assertIn("2등 당첨!", console_txt)
+
+            saved_doc = json.loads(tmp_json.read_text(encoding="utf-8"))
+            saved_doc["based_on_last_draw"] = target_draw
+            tmp_json.write_text(json.dumps(saved_doc, ensure_ascii=False), encoding="utf-8")
+
+            md = ul.format_win_check_markdown(saved_doc, draws=[fake_draw_win])
+            self.assertIn("당첨 포함!", md)
+            self.assertIn("★ 2등", md)
+            tag = ul.get_commit_win_tag(tmp_json)
+            self.assertIn("당첨포함", tag)
+
+            # Scenario B: Zero winners across all 10 games (find 6 numbers overlapping <= 2 with every game)
+            game_sets = [set(g["main"]) for g in orig_doc["games"]]
+            miss_main = None
+            for cand in combinations(range(1, 46), 6):
+                cset = set(cand)
+                if all(len(cset & gs) <= 2 for gs in game_sets):
+                    miss_main = list(cand)
+                    break
+            self.assertIsNotNone(miss_main, "Expected at least one <=2 overlap 6-number draw")
+            miss_bonus = next(n for n in range(1, 46) if n not in miss_main)
+            fake_draw_miss = {
+                "draw": target_draw,
+                "date": "20261212",
+                "main": miss_main,
+                "bonus": miss_bonus,
+                "r1_prize": 2000000000,
+                "r2_prize": 50000000,
+                "r3_prize": 1500000,
+            }
+            tmp_json2 = Path(tmpdir) / "weekly_10games_miss.json"
+            tmp_json2.write_text(json.dumps(orig_doc, ensure_ascii=False), encoding="utf-8")
+            res2 = ul.check_weekly_10games_wins([fake_draw_miss], weekly_json_path=tmp_json2, save=True)
+            entry2 = res2["archive"][str(target_draw)]
+            self.assertFalse(entry2["has_winner"])
+            self.assertEqual(entry2["win_count"], 0)
+            self.assertEqual(entry2["best_rank"], 0)
+            self.assertEqual(entry2["total_prize"], 0)
+            self.assertIn("낙첨", ul.format_win_check_console(entry2))
+
+            saved_doc2 = json.loads(tmp_json2.read_text(encoding="utf-8"))
+            saved_doc2["based_on_last_draw"] = target_draw
+            tmp_json2.write_text(json.dumps(saved_doc2, ensure_ascii=False), encoding="utf-8")
+            self.assertIn("낙첨", ul.get_commit_win_tag(tmp_json2))
+            self.assertEqual(len(g2_main), 6)
 
 
 if __name__ == "__main__":

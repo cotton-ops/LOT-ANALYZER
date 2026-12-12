@@ -2,9 +2,9 @@ name: Weekly Lotto Auto Update (Naver + EV v2)
 
 on:
   schedule:
-    # 매주 일요일 오전 07:00 KST (UTC 토요일 22:00)
-    # 2026-12-13 07:00 KST (제 1,254회)부터 매주 자동 실행
-    - cron: '0 22 * * 6'
+    # 매주 토요일 오후 22:00 KST (UTC 토요일 13:00)
+    # 2026-12-12 22:00 KST (제 1,254회)부터 매주 자동 실행
+    - cron: '0 13 * * 6'
   workflow_dispatch:
     inputs:
       force_build:
@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Fetch latest draw from Naver & rebuild dashboard
+      - name: Fetch latest draw from Naver, verify 10-game wins & rebuild dashboard
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_build }}" = "true" ]; then
             python update_lotto.py --force-build
@@ -49,6 +49,7 @@ jobs:
           else
             LATEST_DRAW=$(python -c "import json; d=json.load(open('weekly_10games.json', encoding='utf-8')); print(d['based_on_last_draw'])")
             TARGET_DRAW=$(python -c "import json; d=json.load(open('weekly_10games.json', encoding='utf-8')); print(d['target_draw'])")
-            git commit -m "chore(lotto): auto-update #${LATEST_DRAW} from Naver & generate #${TARGET_DRAW} 10 games"
+            WIN_TAG=$(python -c "import update_lotto as ul; print(ul.get_commit_win_tag())")
+            git commit -m "chore(lotto): #${LATEST_DRAW} 자동갱신·${WIN_TAG} & #${TARGET_DRAW} 10게임 생성"
             git push
           fi

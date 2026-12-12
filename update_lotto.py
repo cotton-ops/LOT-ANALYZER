@@ -1,11 +1,12 @@
-"""매주 일요일 네이버(Naver) 검색에서 로또 6/45 최신 당첨번호·1~5등 당첨금·당첨자 수를 조회해
+"""매주 토요일 22:00 KST 네이버(Naver) 검색에서 로또 6/45 최신 당첨번호·1~5등 당첨금·당첨자 수를 조회해
 prize_history.json / data1.txt / data.csv 를 자동 동기화하고
-고도화 EV v2 주간 10게임 및 대시보드를 재빌드합니다."""
+추천 10게임 당첨 포함 여부 자동 확인 및 고도화 EV v2 주간 10게임·대시보드를 재빌드합니다."""
 
 from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import subprocess
 import sys
@@ -18,6 +19,7 @@ BASE_DIR = Path(__file__).resolve().parent
 PRIZE_JSON_PATH = BASE_DIR / "prize_history.json"
 DATA_TXT_PATH = BASE_DIR / "data1.txt"
 DATA_CSV_PATH = BASE_DIR / "data.csv"
+WEEKLY_JSON_PATH = BASE_DIR / "weekly_10games.json"
 BUILD_SCRIPT = BASE_DIR / "build_dashboard.py"
 
 NAVER_DESKTOP_URL = "https://search.naver.com/search.naver?where=nexearch&query="
@@ -221,7 +223,236 @@ def sync_files(draws: list[dict]) -> None:
     DATA_CSV_PATH.write_bytes(b"\xef\xbb\xbf" + csv_content.encode("utf-8"))
 
 
-def update_from_naver(force_build: bool = False, no_build: bool = False) -> tuple[bool, list[dict]]:
+def check_weekly_10games_wins(
+    draws: list[dict],
+    weekly_json_path: Path = WEEKLY_JSON_PATH,
+    save: bool = True,
+) -> dict | None:
+    """저장된 추천 10게임(weekly_10games.json)이 실제 당첨번호에 포함되었는지 자동 확인합니다."""
+    if not weekly_json_path.exists() or not draws:
+        return None
+
+    import build_dashboard as bd
+
+    doc = json.loads(weekly_json_path.read_text(encoding="utf-8"))
+    archive = doc.get("archive", {})
+    prev_td = str(doc.get("target_draw", ""))
+    if prev_td and prev_td not in archive and doc.get("games"):
+        archive[prev_td] = {
+            "target_draw": int(prev_td),
+            "generated_at": doc.get("generated_at", ""),
+            "games": doc["games"],
+        }
+
+    prize_by_draw = {r["draw"]: r for r in draws}
+    last_draw = max(prize_by_draw.keys())
+    target_draw = int(doc.get("target_draw", last_draw + 1))
+
+    newly_graded = bd.grade_weekly_archive(archive, prize_by_draw)
+    trimmed_archive = dict(sorted(archive.items(), key=lambda kv: int(kv[0]), reverse=True)[:52])
+    summary = bd.summarize_weekly_check(trimmed_archive, target_draw, last_draw)
+
+    if save and newly_graded:
+        doc["archive"] = trimmed_archive
+        doc["latest_check"] = summary["latest_graded"]
+        doc["cumulative"] = summary["cumulative"]
+        weekly_json_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    return {
+        "summary": summary,
+        "newly_graded": newly_graded,
+        "archive": trimmed_archive,
+        "doc": doc,
+    }
+
+
+def format_win_check_console(entry: dict) -> str:
+    """단일 회차 추천 10게임 당첨 확인 결과를 터미널 출력 문자열로 포맷합니다."""
+    act = entry["actual"]
+    act_str = "  ".join(f"{n:02d}" for n in act["main"])
+    date_raw = act.get("date", "")
+    date_fmt = f"{date_raw[:4]}-{date_raw[4:6]}-{date_raw[6:8]}" if len(date_raw) == 8 else date_raw
+    verdict = (
+        f"당첨 포함! ({entry['win_count']}게임 당첨 · 최고 {entry['best_rank']}등 · "
+        f"총 {entry['total_prize']:,}원 · ROI {entry['roi_pct']}%)"
+        if entry["has_winner"]
+        else f"낙첨 (0게임 당첨 · 최고 {entry['best_hit']}개 일치)"
+    )
+    lines = [
+        "============================================================",
+        f"  [당첨 자동 확인] 제 {entry['target_draw']:,}회 추천 10게임 결과",
+        f"  실제 당첨번호: [ {act_str} ]  +B:{act['bonus']:02d} ({date_fmt})",
+        f"  당첨 포함 여부: {verdict}",
+        "============================================================",
+    ]
+    for g in entry["graded"]:
+        nums_str = "  ".join(f"{n:02d}" for n in g["main"])
+        hits_str = ",".join(f"{n:02d}" for n in g["hits"]) if g["hits"] else "-"
+        b_tag = "+B" if g["bonus_hit"] else ""
+        res_tag = f"★ {g['rank']}등 당첨! ({g['prize']:,}원)" if g["rank"] > 0 else "낙첨"
+        lines.append(
+            f"  게임 {g['game_no']:02d}: [ {nums_str} ] -> {g['hit_cnt']}개{b_tag} ({hits_str}) | {res_tag}"
+        )
+    lines.append("============================================================")
+    return "\n".join(lines)
+
+
+def print_win_check_report(check_res: dict | None) -> None:
+    if not check_res:
+        print("[당첨 확인] 저장된 weekly_10games.json 이력이 없습니다.")
+        return
+
+    summary = check_res["summary"]
+    newly_graded = check_res["newly_graded"]
+    archive = check_res["archive"]
+
+    if newly_graded:
+        for d in newly_graded:
+            print(format_win_check_console(archive[str(d)]))
+    elif summary.get("latest_draw_checked"):
+        print(format_win_check_console(summary["latest_draw_checked"]))
+    elif summary.get("latest_graded"):
+        print(format_win_check_console(summary["latest_graded"]))
+    elif summary.get("pending"):
+        p = summary["pending"]
+        print(
+            f"[당첨 확인] 제 {p['target_draw']:,}회 추천 {p['game_count']}게임 저장 완료 "
+            f"(발급: {p['generated_at']}) — 추첨 후 자동 갱신 시 당첨 포함 여부를 자동 채점합니다."
+        )
+    else:
+        print(f"[당첨 확인] 제 {summary['last_draw']:,}회에 대한 사전 추천 아카이브가 없습니다.")
+
+
+def format_win_check_markdown(
+    weekly_doc: dict,
+    draws: list[dict] | None = None,
+) -> str:
+    """GitHub Actions Step Summary용 마크다운 리포트를 생성합니다."""
+    last_draw = int(weekly_doc.get("based_on_last_draw", 0))
+    target_draw = int(weekly_doc.get("target_draw", last_draw + 1))
+    latest_chk = weekly_doc.get("latest_check")
+    cum = weekly_doc.get("cumulative") or {}
+    lines = [
+        f"## 🎱 LOT-ANALYZER 자동 갱신 & 당첨 확인 리포트 (기준: 제 {last_draw:,}회)",
+        "",
+    ]
+
+    if draws:
+        by_d = {r["draw"]: r for r in draws}
+        act_latest = by_d.get(last_draw)
+        if act_latest:
+            nums = " ".join(f"`{n:02d}`" for n in act_latest["main"])
+            lines.append(
+                f"- **최신 당첨번호 (제 {last_draw:,}회)**: {nums} + 보너스 `{act_latest['bonus']:02d}` "
+                f"(1등 {act_latest.get('r1_winners', 0)}명 · {act_latest.get('r1_prize', 0):,}원)"
+            )
+            lines.append("")
+
+    lines.append("### ✅ 직전 추천 10게임 당첨 자동 확인")
+    if latest_chk and latest_chk.get("graded"):
+        act = latest_chk["actual"]
+        act_nums = " ".join(f"`{n:02d}`" for n in act["main"])
+        if latest_chk.get("has_winner"):
+            win_list = ", ".join(
+                f"게임 {w['game_no']:02d} ({w['rank']}등 · {w['prize']:,}원)"
+                for w in latest_chk.get("winning_games", [])
+            )
+            lines.append(
+                f"> 🎉 **제 {latest_chk['target_draw']:,}회 당첨 포함!** — "
+                f"**{latest_chk['win_count']}게임 당첨** (최고 **{latest_chk['best_rank']}등**, "
+                f"총 **{latest_chk['total_prize']:,}원**, ROI **{latest_chk['roi_pct']}%**)"
+            )
+            lines.append(f"> - 당첨 게임: {win_list}")
+        else:
+            lines.append(
+                f"> 📋 **제 {latest_chk['target_draw']:,}회 확인 결과: 낙첨** "
+                f"(0게임 당첨 · 최고 **{latest_chk['best_hit']}개** 일치)"
+            )
+        lines.extend([
+            "",
+            f"- 실제 당첨번호: {act_nums} + 보너스 `{act['bonus']:02d}`",
+            "",
+            "| 게임 | 추천 번호 | 적중 번호 | 일치 수 | 당첨 여부 | 당첨금 |",
+            "|---:|---|---|---:|---|---:|",
+        ])
+        for g in latest_chk["graded"]:
+            nums_s = " ".join(f"{n:02d}" for n in g["main"])
+            hits_s = ", ".join(f"{n:02d}" for n in g["hits"]) if g["hits"] else "-"
+            b_tag = "+B" if g["bonus_hit"] else ""
+            rank_s = f"**★ {g['rank']}등**" if g["rank"] > 0 else "낙첨"
+            prize_s = f"**{g['prize']:,}원**" if g["prize"] > 0 else "0원"
+            lines.append(
+                f"| #{g['game_no']:02d} | `{nums_s}` | {hits_s} | {g['hit_cnt']}개{b_tag} | {rank_s} | {prize_s} |"
+            )
+        if cum.get("weeks_checked", 0) >= 1:
+            rc = cum.get("rank_counts") or {}
+            lines.extend([
+                "",
+                f"- **누적 실전 검증**: {cum['weeks_checked']}회차 ({cum['total_games']}게임) · "
+                f"당첨 회차 {cum['weeks_with_win']}/{cum['weeks_checked']}회 · "
+                f"누적 투자 {cum['total_cost']:,}원 → 수령 **{cum['total_prize']:,}원** (ROI {cum['roi_pct']}%) · "
+                f"1등 {rc.get('1', 0)} / 2등 {rc.get('2', 0)} / 3등 {rc.get('3', 0)} / 4등 {rc.get('4', 0)} / 5등 {rc.get('5', 0)}",
+            ])
+    else:
+        lines.append(
+            f"> ⏳ **제 {target_draw:,}회 추천 10게임 저장 완료** — 추첨 결과가 반영되는 다음 자동 갱신 시 당첨 포함 여부를 자동 채점합니다."
+        )
+
+    games = weekly_doc.get("games") or []
+    if games:
+        lines.extend([
+            "",
+            f"### 🏆 다음 회차 제 {target_draw:,}회 최종 엄선 10게임",
+            "",
+            "| 게임 | 추천 번호 | +B | 합계 | 홀짝 | AC | EV v2 | 기대 1등 |",
+            "|---:|---|---:|---:|:---:|---:|---:|---:|",
+        ])
+        for g in games:
+            nums_s = " ".join(f"{n:02d}" for n in g["main"])
+            lines.append(
+                f"| #{g['game_no']:02d} | `{nums_s}` | {g['bonus']:02d} | {g['sum']} | "
+                f"{g['odd']}:{g['even']} | {g['ac']} | {g['ev_score']:.1f} | ~{g['est_prize_eok']:.1f}억 |"
+            )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def get_commit_win_tag(weekly_json_path: Path = WEEKLY_JSON_PATH) -> str:
+    """Git 커밋 메시지에 넣을 짧은 당첨 확인 요약 태그를 반환합니다."""
+    if not weekly_json_path.exists():
+        return ""
+    doc = json.loads(weekly_json_path.read_text(encoding="utf-8"))
+    last_draw = int(doc.get("based_on_last_draw", 0))
+    latest_chk = doc.get("latest_check")
+    if latest_chk and int(latest_chk.get("target_draw", 0)) == last_draw:
+        if latest_chk.get("has_winner"):
+            return f"당첨포함({latest_chk['win_count']}게임·최고{latest_chk['best_rank']}등·{latest_chk['total_prize']:,}원)"
+        return f"낙첨(최고{latest_chk.get('best_hit', 0)}개)"
+    return "추천아카이브대기"
+
+
+def write_summary_markdown(draws: list[dict], summary_path: Path | None = None) -> None:
+    if not WEEKLY_JSON_PATH.exists():
+        return
+    target_path = summary_path
+    if target_path is None:
+        env_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+        if env_path:
+            target_path = Path(env_path)
+    if target_path is None:
+        return
+    doc = json.loads(WEEKLY_JSON_PATH.read_text(encoding="utf-8"))
+    md = format_win_check_markdown(doc, draws=draws)
+    with target_path.open("a", encoding="utf-8") as f:
+        f.write(md)
+    print(f"[Summary] 당첨 확인 마크다운 리포트 기록: {target_path}")
+
+
+def update_from_naver(
+    force_build: bool = False,
+    no_build: bool = False,
+    summary_md: Path | None = None,
+) -> tuple[bool, list[dict]]:
     draws = load_existing_draws()
     by_draw = {r["draw"]: r for r in draws}
     local_latest = max(by_draw.keys()) if by_draw else 0
@@ -250,14 +481,32 @@ def update_from_naver(force_build: bool = False, no_build: bool = False) -> tupl
     else:
         print(f"[Sync] 이미 최신 회차(#{local_latest}) 상태입니다.")
 
+    # 추천해 줬던 10게임의 당첨 포함 여부를 즉시 자동 확인
+    check_res = check_weekly_10games_wins(draws, save=True)
+    print_win_check_report(check_res)
+
     if not no_build and (updated or force_build) and BUILD_SCRIPT.exists():
         print("[Build] 대시보드 및 주간 최종 10게임 재빌드 실행...")
         subprocess.run([sys.executable, str(BUILD_SCRIPT)], check=True)
 
+    write_summary_markdown(draws, summary_path=summary_md)
     return updated, draws
 
 
 if __name__ == "__main__":
     force_build = "--force-build" in sys.argv
     no_build = "--no-build" in sys.argv
-    update_from_naver(force_build=force_build, no_build=no_build)
+    check_only = "--check-only" in sys.argv
+    summary_md_path: Path | None = None
+    if "--summary-md" in sys.argv:
+        idx = sys.argv.index("--summary-md")
+        if idx + 1 < len(sys.argv):
+            summary_md_path = Path(sys.argv[idx + 1])
+
+    if check_only:
+        draws = load_existing_draws()
+        res = check_weekly_10games_wins(draws, save=True)
+        print_win_check_report(res)
+        write_summary_markdown(draws, summary_path=summary_md_path)
+    else:
+        update_from_naver(force_build=force_build, no_build=no_build, summary_md=summary_md_path)

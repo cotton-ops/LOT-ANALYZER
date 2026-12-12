@@ -2250,6 +2250,35 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .wheel-num.crowded { border-bottom: 3px solid var(--red); }
   .hit-ball-dim { opacity: 0.36; }
   .hit-ball-ok { outline: 2px solid var(--green); border-radius: 50%; box-shadow: 0 0 10px rgba(52,211,153,0.65); }
+  .hit-ball-bonus { outline: 2px solid var(--amber); border-radius: 50%; box-shadow: 0 0 10px rgba(251,191,36,0.65); }
+  .win-check-banner {
+    border-radius: 12px; padding: 13px 16px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 0.88rem; line-height: 1.5;
+  }
+  .win-check-banner.win {
+    background: linear-gradient(135deg, rgba(16,185,129,0.20), rgba(59,130,246,0.16));
+    border: 1px solid rgba(52,211,153,0.55); color: #d1fae5;
+  }
+  .win-check-banner.miss {
+    background: rgba(148,163,184,0.08);
+    border: 1px solid var(--border); color: var(--text);
+  }
+  .win-check-banner.pending {
+    background: rgba(96,165,250,0.09);
+    border: 1px solid rgba(96,165,250,0.35); color: #dbeafe;
+  }
+  .win-row-hl { background: rgba(52,211,153,0.12) !important; }
+  .latest-check-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 0.74rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    cursor: pointer; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text);
+    transition: all 0.15s;
+  }
+  .latest-check-btn.win { background: rgba(16,185,129,0.22); border-color: rgba(52,211,153,0.55); color: #6ee7b7; }
+  .latest-check-btn.miss { background: rgba(148,163,184,0.14); border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
+  .latest-check-btn.pending { background: rgba(59,130,246,0.18); border-color: rgba(96,165,250,0.45); color: #93c5fd; }
+  .latest-check-btn:hover { filter: brightness(1.15); }
   .mc-win { color: var(--green); font-weight: 800; }
   .ev-meter { height: 12px; border-radius: 999px; background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981); position: relative; margin: 10px 0; }
   .ev-pointer { position: absolute; top: -4px; width: 6px; height: 20px; background: #fff; border-radius: 3px; box-shadow: 0 0 8px #000; transform: translateX(-50%); }
@@ -2270,6 +2299,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="latest-label" id="latest-label">직전 회차</div>
       <div class="balls" id="latest-balls"></div>
       <div class="latest-meta" id="latest-meta"></div>
+      <div id="latest-check-badge" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -2287,6 +2317,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <!-- TAB 1: WEEKLY FINAL 10 GAMES & CUSTOM BUILDER -->
   <div class="tab-panel active" id="tab-rec">
+    <div class="card" id="weekly-check-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="wc-title">✅ 직전 추천 10게임 당첨 자동 확인</div>
+          <div class="card-sub" id="wc-sub">매주 자동 갱신 시 직전에 추천·저장해 둔 10게임이 실제 당첨번호(1~5등)에 포함되었는지 자동 대조합니다.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <select id="wc-draw-select" style="display:none;font-size:0.8rem;"></select>
+          <div class="pills" id="wc-pills"></div>
+        </div>
+      </div>
+      <div id="wc-banner"></div>
+      <div id="wc-detail"></div>
+      <div id="wc-cumulative" style="margin-top:14px;"></div>
+    </div>
+
     <div class="card">
       <div class="card-header">
         <div>
@@ -2846,7 +2892,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   </div>
 
   <div class="footer">
-    데이터 출처: 네이버(Naver) 로또 6/45 자동 조회 (매주 일요일 07:00 KST 자동 업데이트) · LOT-ANALYZER · 로또는 독립 시행 무작위 추첨이며 본 대시보드는 통계적 탐색·참고용입니다.
+    데이터 출처: 네이버(Naver) 로또 6/45 자동 조회 (매주 토요일 22:00 KST 자동 업데이트) · LOT-ANALYZER · 로또는 독립 시행 무작위 추첨이며 본 대시보드는 통계적 탐색·참고용입니다.
   </div>
 </div>
 
@@ -2912,7 +2958,7 @@ document.getElementById("hist-card-title").textContent = `📜 전체 회차 탐
 document.getElementById("hist-draw-filter").max = M.last_draw;
 document.getElementById("dup-check-input").placeholder = `예: ${M.last_main.join(", ")}`;
 document.getElementById("hero-sub").textContent =
-  `분석 범위: ${M.first_draw}회 ~ ${M.last_draw.toLocaleString()}회 (총 ${M.total_draws.toLocaleString()}회) · 매주 일요일 07:00 KST 네이버 자동 업데이트 · EV v2 주간 최종 10게임`;
+  `분석 범위: ${M.first_draw}회 ~ ${M.last_draw.toLocaleString()}회 (총 ${M.total_draws.toLocaleString()}회) · 매주 토요일 22:00 KST 네이버 자동 업데이트 · EV v2 주간 최종 10게임`;
 document.getElementById("latest-label").textContent = `직전 제 ${M.last_draw.toLocaleString()}회 당첨번호`;
 document.getElementById("latest-balls").innerHTML = ballsRow(M.last_main, M.last_bonus);
 document.getElementById("latest-meta").textContent =
@@ -3798,6 +3844,175 @@ renderHistory();
     });
   }
 
+  // Render Weekly Recommended 10-Games Automatic Win Check (from weekly_10games.json archive)
+  (function renderWeeklyWinCheck() {
+    const WC = D.weekly_check;
+    const latestBadgeEl = document.getElementById("latest-check-badge");
+    const wcTitleEl = document.getElementById("wc-title");
+    const wcSubEl = document.getElementById("wc-sub");
+    const wcSelectEl = document.getElementById("wc-draw-select");
+    const wcPillsEl = document.getElementById("wc-pills");
+    const wcBannerEl = document.getElementById("wc-banner");
+    const wcDetailEl = document.getElementById("wc-detail");
+    const wcCumEl = document.getElementById("wc-cumulative");
+    if (!WC || !wcBannerEl) return;
+
+    function scrollToWinCheck() {
+      document.getElementById("tab-btn-rec").click();
+      const card = document.getElementById("weekly-check-card");
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    const hist = WC.graded_history || [];
+    const latestGraded = WC.latest_graded;
+    const latestDrawChecked = WC.latest_draw_checked;
+
+    if (latestBadgeEl) {
+      if (latestDrawChecked) {
+        const cls = latestDrawChecked.has_winner ? "win" : "miss";
+        const lbl = latestDrawChecked.has_winner
+          ? `🎉 ${latestDrawChecked.target_draw}회 추천 10게임 당첨 포함! (${latestDrawChecked.win_count}게임 · ${latestDrawChecked.total_prize.toLocaleString()}원)`
+          : `📋 ${latestDrawChecked.target_draw}회 추천 10게임 확인: 낙첨 (최고 ${latestDrawChecked.best_hit}개 일치)`;
+        latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn ${cls}" id="btn-jump-wincheck">${lbl}</button>`;
+      } else if (WC.pending) {
+        latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn pending" id="btn-jump-wincheck">⏳ ${WC.pending.target_draw}회 추천 10게임 기록됨 · 추첨 후 자동 당첨 확인</button>`;
+      } else {
+        latestBadgeEl.innerHTML = "";
+      }
+      const jumpBtn = document.getElementById("btn-jump-wincheck");
+      if (jumpBtn) jumpBtn.addEventListener("click", scrollToWinCheck);
+    }
+
+    function renderGradedDraw(entry) {
+      const act = entry.actual;
+      const actSet = new Set(act.main);
+      const rankBadge = r => r > 0 ? `<span class="pill neigh" style="font-weight:800;">★ ${r}등</span>` : `<span style="color:var(--muted);font-size:0.76rem;">낙첨</span>`;
+      const dateStr = act.date && act.date.length === 8
+        ? `${act.date.slice(0,4)}-${act.date.slice(4,6)}-${act.date.slice(6,8)}`
+        : (act.date || "");
+
+      wcTitleEl.textContent = `✅ 제 ${entry.target_draw.toLocaleString()}회 추천 10게임 당첨 자동 확인`;
+      wcSubEl.textContent = `발급시각: ${entry.generated_at || "-"} · 자동채점: ${entry.checked_at || "-"} · 추첨일: ${dateStr || "-"}`;
+
+      wcPillsEl.innerHTML =
+        `<span class="pill ${entry.has_winner ? 'neigh' : ''}">${entry.has_winner ? `🎉 당첨 포함 (${entry.win_count}게임)` : '낙첨 (0게임)'}</span>` +
+        `<span class="pill carry">최고 ${entry.best_hit}개 일치${entry.best_rank > 0 ? ` (${entry.best_rank}등)` : ''}</span>` +
+        `<span class="pill ${entry.total_prize > 0 ? 'neigh' : ''}">당첨금 ${entry.total_prize.toLocaleString()}원 (ROI ${entry.roi_pct}%)</span>`;
+
+      if (entry.has_winner) {
+        const winSummary = (entry.winning_games || []).map(w =>
+          `게임 #${String(w.game_no).padStart(2, "0")} (${w.rank}등 · ${w.prize.toLocaleString()}원)`
+        ).join(" · ");
+        wcBannerEl.innerHTML = `<div class="win-check-banner win">
+          <div>
+            <div style="font-weight:900;font-size:0.96rem;color:#6ee7b7;">🎉 제 ${entry.target_draw.toLocaleString()}회 추천 10게임 중 ${entry.win_count}게임이 당첨에 포함되었습니다!</div>
+            <div style="margin-top:4px;font-size:0.82rem;color:#d1fae5;">당첨 내역: <b>${winSummary}</b> · 총 수령액 <b>${entry.total_prize.toLocaleString()}원</b> (투자 10,000원 대비 ROI ${entry.roi_pct}%)</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.76rem;color:#a7f3d0;font-weight:700;">실제 당첨번호</span>
+            <div class="balls">${ballsRow(act.main, act.bonus, "sm")}</div>
+          </div>
+        </div>`;
+      } else {
+        wcBannerEl.innerHTML = `<div class="win-check-banner miss">
+          <div>
+            <div style="font-weight:800;font-size:0.92rem;">📋 제 ${entry.target_draw.toLocaleString()}회 추천 10게임 자동 확인 완료 — 아쉽게도 당첨(5등↑) 미포함</div>
+            <div style="margin-top:3px;font-size:0.8rem;color:var(--muted);">최고 적중: <b>${entry.best_hit}개 일치</b> (5등 기준: 3개 일치) · 투자 10,000원 / 당첨금 0원</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.76rem;color:var(--muted);font-weight:700;">실제 당첨번호</span>
+            <div class="balls">${ballsRow(act.main, act.bonus, "sm")}</div>
+          </div>
+        </div>`;
+      }
+
+      const rowsHtml = entry.graded.map(g => {
+        const balls = g.main.map(n => {
+          const cls = actSet.has(n) ? "hit-ball-ok" : (n === act.bonus ? "hit-ball-bonus" : "hit-ball-dim");
+          return `<span class="${cls}" style="display:inline-flex;">${ballHtml(n, "xs")}</span>`;
+        }).join("");
+        const hitColor = g.rank > 0 ? "var(--green)" : (g.hit_cnt === 2 ? "var(--accent)" : "var(--muted)");
+        return `<tr class="${g.is_winner ? 'win-row-hl' : ''}">
+          <td style="font-weight:800;">게임 ${String(g.game_no).padStart(2, "0")}</td>
+          <td><div class="balls" style="justify-content:center;">${balls}</div></td>
+          <td style="font-weight:800;color:${hitColor};">${g.hit_cnt}개${g.bonus_hit ? ' +B' : ''}</td>
+          <td>${rankBadge(g.rank)}</td>
+          <td style="font-weight:${g.prize > 0 ? 800 : 500};color:${g.prize > 0 ? 'var(--green)' : 'var(--muted)'};">${g.prize.toLocaleString()}원</td>
+          <td style="color:var(--muted);font-size:0.76rem;">${g.ev_score !== null && g.ev_score !== undefined ? g.ev_score : '-'}</td>
+        </tr>`;
+      }).join("");
+
+      wcDetailEl.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr>
+          <th>게임</th>
+          <th>추천 번호 (녹색=메인 적중 · 금색=보너스 적중)</th>
+          <th>적중 수</th>
+          <th>당첨 여부</th>
+          <th>당첨금</th>
+          <th>EV 점수</th>
+        </tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table></div>`;
+    }
+
+    if (hist.length > 0) {
+      if (hist.length > 1) {
+        wcSelectEl.style.display = "inline-block";
+        wcSelectEl.innerHTML = hist.map((e, idx) =>
+          `<option value="${idx}">제 ${e.target_draw}회 (${e.has_winner ? `🎉 ${e.win_count}게임 당첨 · ${e.total_prize.toLocaleString()}원` : `낙첨 · 최고 ${e.best_hit}개`})</option>`
+        ).join("");
+        wcSelectEl.addEventListener("change", () => {
+          const picked = hist[+wcSelectEl.value] || hist[0];
+          renderGradedDraw(picked);
+        });
+      }
+      renderGradedDraw(hist[0]);
+
+      const C = WC.cumulative;
+      const rc = C.rank_counts || {};
+      const rankTxt = [1,2,3,4,5].map(r => `${r}등 ${rc[String(r)] || 0}`).join(" · ");
+      const histRows = hist.map(e => `<tr>
+        <td style="font-weight:800;">제 ${e.target_draw.toLocaleString()}회</td>
+        <td><div class="balls" style="justify-content:center;">${ballsRow(e.actual.main, e.actual.bonus, "xs")}</div></td>
+        <td>${e.has_winner ? `<span class="pill neigh">당첨 포함 (${e.win_count}게임)</span>` : `<span style="color:var(--muted);">낙첨</span>`}</td>
+        <td style="font-weight:700;">${e.best_hit}개${e.best_rank > 0 ? ` (${e.best_rank}등)` : ''}</td>
+        <td style="font-weight:800;color:${e.total_prize > 0 ? 'var(--green)' : 'var(--muted)'};">${e.total_prize.toLocaleString()}원</td>
+        <td>${e.roi_pct}%</td>
+      </tr>`).join("");
+
+      wcCumEl.innerHTML = `
+        <div class="pills" style="margin-bottom:8px;">
+          <span class="pill carry">실전 자동 검증 누적 ${C.weeks_checked}회차 (${C.total_games}게임)</span>
+          <span class="pill ${C.total_win_games > 0 ? 'neigh' : ''}">당첨 회차 ${C.weeks_with_win}/${C.weeks_checked}회 · 총 당첨 ${C.total_win_games}게임</span>
+          <span class="pill">누적 투자 ${C.total_cost.toLocaleString()}원 → 수령 ${C.total_prize.toLocaleString()}원 (ROI ${C.roi_pct}%)</span>
+          <span class="pill">${rankTxt}</span>
+        </div>
+        ${hist.length > 1 ? `<details style="border-top:1px solid var(--border);padding-top:10px;">
+          <summary style="cursor:pointer;font-size:0.82rem;color:var(--muted);font-weight:700;">📜 누적 회차별 추천 10게임 당첨 확인 이력 (${hist.length}회차 펼쳐보기)</summary>
+          <div class="table-wrap" style="margin-top:10px;"><table>
+            <thead><tr><th>회차</th><th>실제 당첨번호</th><th>당첨 여부</th><th>최고 적중</th><th>당첨금</th><th>ROI</th></tr></thead>
+            <tbody>${histRows}</tbody>
+          </table></div>
+        </details>` : ""}`;
+    } else {
+      const pend = WC.pending;
+      const pendDraw = pend ? pend.target_draw : M.target_draw;
+      const pendGen = pend && pend.generated_at ? pend.generated_at : "방금 생성";
+      wcTitleEl.textContent = `⏳ 제 ${pendDraw.toLocaleString()}회 추천 10게임 당첨 자동 확인 대기 중`;
+      wcPillsEl.innerHTML =
+        `<span class="pill carry">아카이브 저장 완료 (10게임)</span>` +
+        `<span class="pill">자동 채점: 매주 토요일 22:00 KST</span>`;
+      wcBannerEl.innerHTML = `<div class="win-check-banner pending" style="margin-bottom:0;">
+        <div>
+          <div style="font-weight:800;font-size:0.9rem;">📌 아래 제 ${pendDraw.toLocaleString()}회 최종 10게임이 자동 검증 아카이브에 기록되었습니다.</div>
+          <div style="margin-top:4px;font-size:0.8rem;color:#bfdbfe;">기록 시각: <b>${pendGen}</b> · 제 ${pendDraw.toLocaleString()}회 당첨번호가 자동 갱신되면 10게임 전체의 당첨 포함 여부(1~5등)·적중 번호·당첨금이 이 영역에 자동으로 표시됩니다.</div>
+        </div>
+      </div>`;
+      wcDetailEl.innerHTML = "";
+      wcCumEl.innerHTML = "";
+    }
+  })();
+
   // Render the single authoritative Weekly Final 10 Games on Tab 1 front-and-center!
   const weeklyGrid = document.getElementById("weekly-10-grid");
   const weeklyPills = document.getElementById("weekly-summary-pills");
@@ -4294,7 +4509,7 @@ renderHistory();
           <thead><tr><th>조합</th><th>번호 (녹색 테두리 = 적중)</th><th>적중</th><th>결과</th></tr></thead>
           <tbody>${list.map(t => {
             const balls = t.main.map(n => {
-              const cls = actSet.has(n) ? "hit-ball-ok" : "hit-ball-dim";
+              const cls = actSet.has(n) ? "hit-ball-ok" : (n === PM.actual_bonus ? "hit-ball-bonus" : "hit-ball-dim");
               return `<span class="${cls}" style="display:inline-flex;">${ballHtml(n, "xs")}</span>`;
             }).join("");
             const rLbl = t.rank > 0 ? `<span class="pill neigh">${t.rank}등 (${t.prize.toLocaleString()}원)</span>` : `<span style="color:var(--muted);font-size:0.74rem;">낙첨</span>`;
@@ -4470,15 +4685,138 @@ renderHistory();
 """
 
 
+def grade_weekly_archive(archive, prize_by_draw, now_kst=None):
+    """아카이브된 추천 10게임 중 실제 당첨번호가 발표된 회차를 모두 자동 채점합니다."""
+    if now_kst is None:
+        kst = timezone(timedelta(hours=9))
+        now_kst = datetime.now(kst).strftime("%Y-%m-%d %H:%M:%S KST")
+
+    newly_graded_draws = []
+    for d_key, entry in archive.items():
+        d_int = int(d_key)
+        if d_int in prize_by_draw:
+            act = prize_by_draw[d_int]
+            prev_actual = entry.get("actual") or {}
+            same_actual = (
+                entry.get("status") == "graded"
+                and prev_actual.get("main") == act["main"]
+                and prev_actual.get("bonus") == act["bonus"]
+                and "has_winner" in entry
+            )
+            graded = []
+            for g in entry.get("games", []):
+                gr = _grade_ticket(g["main"], act["main"], act["bonus"], act)
+                graded.append({
+                    "game_no": g["game_no"],
+                    "main": g["main"],
+                    "bonus": g.get("bonus"),
+                    "ev_score": g.get("ev_score"),
+                    "hits": gr["hits"],
+                    "hit_cnt": gr["hit_cnt"],
+                    "bonus_hit": gr["bonus_hit"],
+                    "rank": gr["rank"],
+                    "prize": gr["prize"],
+                    "is_winner": gr["rank"] > 0,
+                })
+            winning_games = [x for x in graded if x["rank"] > 0]
+            rank_counts = {str(r): sum(1 for x in graded if x["rank"] == r) for r in range(1, 6)}
+            win_count = len(winning_games)
+            total_cost = len(graded) * 1000
+            total_prize = sum(x["prize"] for x in graded)
+            best_rank = min((x["rank"] for x in winning_games), default=0)
+            best_hit = max((x["hit_cnt"] for x in graded), default=0)
+
+            entry["status"] = "graded"
+            entry["actual"] = {
+                "draw": d_int,
+                "date": act.get("date", ""),
+                "main": act["main"],
+                "bonus": act["bonus"],
+                "r1_prize": act.get("r1_prize", 0),
+                "r2_prize": act.get("r2_prize", 0),
+                "r3_prize": act.get("r3_prize", 0),
+            }
+            entry["graded"] = graded
+            entry["has_winner"] = win_count > 0
+            entry["win_count"] = win_count
+            entry["best_rank"] = best_rank
+            entry["best_hit"] = best_hit
+            entry["rank_counts"] = rank_counts
+            entry["winning_games"] = winning_games
+            entry["total_cost"] = total_cost
+            entry["total_prize"] = total_prize
+            entry["roi_pct"] = round((total_prize / total_cost * 100.0) if total_cost else 0.0, 1)
+            entry["checked_at"] = entry.get("checked_at") if same_actual and entry.get("checked_at") else now_kst
+            if not same_actual:
+                newly_graded_draws.append(d_int)
+        else:
+            entry["status"] = "pending"
+
+    newly_graded_draws.sort()
+    return newly_graded_draws
+
+
+def summarize_weekly_check(archive, target_draw, last_draw):
+    """아카이브된 주간 10게임의 당첨 검증 이력과 누적 성적을 요약합니다."""
+    graded_list = [
+        e for e in archive.values()
+        if e.get("status") == "graded" and e.get("graded")
+    ]
+    graded_list.sort(key=lambda e: int(e["target_draw"]), reverse=True)
+
+    latest_graded = graded_list[0] if graded_list else None
+    latest_draw_checked = (
+        latest_graded if latest_graded and int(latest_graded["target_draw"]) == int(last_draw) else None
+    )
+
+    pending_raw = archive.get(str(target_draw))
+    pending_info = None
+    if pending_raw and pending_raw.get("status") != "graded":
+        pending_info = {
+            "target_draw": int(pending_raw["target_draw"]),
+            "generated_at": pending_raw.get("generated_at", ""),
+            "game_count": len(pending_raw.get("games", [])),
+        }
+
+    total_cost = sum(int(e.get("total_cost", 0)) for e in graded_list)
+    total_prize = sum(int(e.get("total_prize", 0)) for e in graded_list)
+    cumulative = {
+        "weeks_checked": len(graded_list),
+        "weeks_with_win": sum(1 for e in graded_list if e.get("has_winner")),
+        "total_games": sum(len(e.get("graded", [])) for e in graded_list),
+        "total_win_games": sum(int(e.get("win_count", 0)) for e in graded_list),
+        "total_cost": total_cost,
+        "total_prize": total_prize,
+        "roi_pct": round((total_prize / total_cost * 100.0) if total_cost else 0.0, 1),
+        "rank_counts": {
+            str(r): sum(int((e.get("rank_counts") or {}).get(str(r), 0)) for e in graded_list)
+            for r in range(1, 6)
+        },
+        "best_rank": min((int(e["best_rank"]) for e in graded_list if int(e.get("best_rank", 0)) > 0), default=0),
+        "best_hit": max((int(e.get("best_hit", 0)) for e in graded_list), default=0),
+    }
+
+    return {
+        "last_draw": int(last_draw),
+        "target_draw": int(target_draw),
+        "latest_graded": latest_graded,
+        "latest_draw_checked": latest_draw_checked,
+        "pending": pending_info,
+        "graded_history": graded_list,
+        "cumulative": cumulative,
+    }
+
+
 def export_weekly_10games(payload, rows):
     """고도화 EV v2 + 2-Opt 주간 최종 10게임을 JSON/TXT로 저장하고,
     과거 아카이브된 회차 중 실제 당첨번호가 발표된 회차를 자동 채점합니다."""
     pro = payload.get("pro")
     if not pro or not pro.get("pro_portfolio"):
-        return
+        return None
     kst = timezone(timedelta(hours=9))
     now_kst = datetime.now(kst).strftime("%Y-%m-%d %H:%M:%S KST")
     target_draw = payload["meta"]["target_draw"]
+    last_draw = payload["meta"]["last_draw"]
     mc = pro["mc_compare"]["pro10"]
     games = [
         {
@@ -4518,45 +4856,48 @@ def export_weekly_10games(payload, rows):
     if PRIZE_JSON_PATH.exists():
         for r in json.loads(PRIZE_JSON_PATH.read_text(encoding="utf-8")):
             prize_by_draw[r["draw"]] = r
+    else:
+        for r in rows:
+            prize_by_draw[r["draw"]] = r
 
-    for d_key, entry in archive.items():
-        d_int = int(d_key)
-        if d_int in prize_by_draw:
-            act = prize_by_draw[d_int]
-            graded = []
-            tot_prize = 0
-            best_hit = 0
-            for g in entry.get("games", []):
-                gr = _grade_ticket(g["main"], act["main"], act["bonus"], act)
-                tot_prize += gr["prize"]
-                best_hit = max(best_hit, gr["hit_cnt"])
-                graded.append({"game_no": g["game_no"], "main": g["main"], **gr})
-            entry["actual"] = {"draw": d_int, "date": act.get("date", ""), "main": act["main"], "bonus": act["bonus"]}
-            entry["graded"] = graded
-            entry["total_prize"] = tot_prize
-            entry["best_hit"] = best_hit
-
+    # Preserve original generated_at if current target_draw games are unchanged
+    existing_target = archive.get(str(target_draw))
+    existing_mains = [g.get("main") for g in (existing_target or {}).get("games", [])]
+    new_mains = [g["main"] for g in games]
+    target_gen_at = (
+        existing_target.get("generated_at", now_kst)
+        if existing_target and existing_mains == new_mains and existing_target.get("generated_at")
+        else now_kst
+    )
     archive[str(target_draw)] = {
         "target_draw": target_draw,
-        "generated_at": now_kst,
+        "generated_at": target_gen_at,
+        "status": "pending",
         "games": games,
     }
 
+    grade_weekly_archive(archive, prize_by_draw, now_kst=now_kst)
+    trimmed_archive = dict(sorted(archive.items(), key=lambda kv: int(kv[0]), reverse=True)[:52])
+    weekly_check = summarize_weekly_check(trimmed_archive, target_draw, last_draw)
+
     weekly_doc = {
         "target_draw": target_draw,
-        "based_on_last_draw": payload["meta"]["last_draw"],
-        "generated_at": now_kst,
+        "based_on_last_draw": last_draw,
+        "generated_at": target_gen_at,
+        "updated_at": now_kst,
         "method": "EV v2 (67-Feature Dual-Ridge + Recency Decay + Gambler's Fallacy + Poisson Pari-mutuel) + Multi-Start 2-Opt Max-Coverage",
         "coverage": mc,
         "games": games,
-        "archive": dict(sorted(archive.items(), key=lambda kv: int(kv[0]), reverse=True)[:52]),
+        "latest_check": weekly_check["latest_graded"],
+        "cumulative": weekly_check["cumulative"],
+        "archive": trimmed_archive,
     }
     WEEKLY_JSON_PATH.write_text(json.dumps(weekly_doc, ensure_ascii=False, indent=2), encoding="utf-8")
 
     txt_lines = [
         f"============================================================",
         f"  LOT-ANALYZER 제 {target_draw:,}회 최종 엄선 10게임",
-        f"  생성시각: {now_kst} (기준: 1~{payload['meta']['last_draw']:,}회)",
+        f"  생성시각: {target_gen_at} (기준: 1~{last_draw:,}회)",
         f"  커버리지: 고유번호 {mc['uniq_nums']}/45 · 쌍 {mc['uniq_pairs']}/{mc['max_pairs']} · 3-조합 {mc['uniq_triples']}/{mc['max_triples']}",
         f"  기대성능: 5등↑ {mc['p_hit3']}% · 평균 EV v2 {mc['avg_ev']}점 · 기대 1등 {mc['avg_mult']}x (~{mc['avg_est_eok']}억)",
         f"============================================================",
@@ -4569,20 +4910,55 @@ def export_weekly_10games(payload, rows):
             f"| EV:{g['ev_score']:4.1f} ({g['payout_mult']:.2f}x ~{g['est_prize_eok']:.1f}억)"
         )
     txt_lines.append("============================================================")
+
+    latest_chk = weekly_check["latest_graded"]
+    if latest_chk:
+        act = latest_chk["actual"]
+        act_str = "  ".join(f"{n:02d}" for n in act["main"])
+        verdict = (
+            f"당첨 포함! ({latest_chk['win_count']}게임 당첨 · 최고 {latest_chk['best_rank']}등 · 총 {latest_chk['total_prize']:,}원 · ROI {latest_chk['roi_pct']}%)"
+            if latest_chk["has_winner"]
+            else f"낙첨 (0게임 당첨 · 최고 {latest_chk['best_hit']}개 일치)"
+        )
+        txt_lines.extend([
+            "",
+            f"============================================================",
+            f"  [자동 당첨 확인] 직전 추천 제 {latest_chk['target_draw']:,}회 결과",
+            f"  실제 당첨번호: [ {act_str} ]  +B:{act['bonus']:02d} ({act.get('date', '')})",
+            f"  당첨 여부: {verdict}",
+            f"============================================================",
+        ])
+        for g in latest_chk["graded"]:
+            nums_str = "  ".join(f"{n:02d}" for n in g["main"])
+            b_tag = "+B" if g["bonus_hit"] else ""
+            res_tag = f"★ {g['rank']}등 당첨 ({g['prize']:,}원)" if g["rank"] > 0 else "낙첨"
+            txt_lines.append(
+                f"  게임 {g['game_no']:02d}: [ {nums_str} ] -> {g['hit_cnt']}개{b_tag} 일치 | {res_tag}"
+            )
+        txt_lines.append("============================================================")
+    else:
+        txt_lines.extend([
+            "",
+            f"[자동 당첨 확인] 제 {target_draw:,}회 추천 10게임 저장 완료 (추첨 후 자동 갱신 시 당첨 포함 여부를 자동 채점합니다.)",
+        ])
+
     WEEKLY_TXT_PATH.write_text("\n".join(txt_lines) + "\n", encoding="utf-8")
     print(f"Generated: {WEEKLY_JSON_PATH} ({WEEKLY_JSON_PATH.stat().st_size:,} bytes)")
     print(f"Generated: {WEEKLY_TXT_PATH} ({WEEKLY_TXT_PATH.stat().st_size:,} bytes)")
+    return weekly_check
 
 
 def main():
     rows = load_data(DATA_PATH)
     payload = compute_dashboard_payload(rows)
+    weekly_check = export_weekly_10games(payload, rows)
+    if weekly_check is not None:
+        payload["weekly_check"] = weekly_check
     js_content = "window.LOTTO_DATA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
     DATA_JS_PATH.write_text(js_content, encoding="utf-8")
     title_range = f"{payload['meta']['first_draw']}~{payload['meta']['last_draw']:,}회 → {payload['meta']['target_draw']:,}회 최종 10게임"
     html_out = HTML_TEMPLATE.replace("__TITLE_RANGE__", title_range)
     HTML_PATH.write_text(html_out, encoding="utf-8")
-    export_weekly_10games(payload, rows)
     print(f"Generated: {DATA_JS_PATH} ({DATA_JS_PATH.stat().st_size:,} bytes)")
     print(f"Generated: {HTML_PATH} ({HTML_PATH.stat().st_size:,} bytes)")
     print(f"Target draw: #{payload['meta']['target_draw']} (based on {payload['meta']['total_draws']} draws)")

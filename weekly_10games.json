@@ -2,6 +2,7 @@
   "target_draw": 1254,
   "based_on_last_draw": 1253,
   "generated_at": "2026-12-10 23:20:19 KST",
+  "updated_at": "2026-12-12 13:14:39 KST",
   "method": "EV v2 (67-Feature Dual-Ridge + Recency Decay + Gambler's Fallacy + Poisson Pari-mutuel) + Multi-Start 2-Opt Max-Coverage",
   "coverage": {
     "uniq_nums": 45,
@@ -229,10 +230,30 @@
       "est_prize_eok": 24.7
     }
   ],
+  "latest_check": null,
+  "cumulative": {
+    "weeks_checked": 0,
+    "weeks_with_win": 0,
+    "total_games": 0,
+    "total_win_games": 0,
+    "total_cost": 0,
+    "total_prize": 0,
+    "roi_pct": 0.0,
+    "rank_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0
+    },
+    "best_rank": 0,
+    "best_hit": 0
+  },
   "archive": {
     "1254": {
       "target_draw": 1254,
       "generated_at": "2026-12-10 23:20:19 KST",
+      "status": "pending",
       "games": [
         {
           "game_no": 1,
