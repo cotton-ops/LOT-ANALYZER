@@ -385,6 +385,7 @@
       <div id="wc-banner"></div>
       <div id="wc-detail"></div>
       <div id="wc-cumulative" style="margin-top:14px;"></div>
+      <div id="wc-cross-check" style="margin-top:14px;"></div>
     </div>
 
     <div class="card">
@@ -1909,6 +1910,7 @@ renderHistory();
     const wcBannerEl = document.getElementById("wc-banner");
     const wcDetailEl = document.getElementById("wc-detail");
     const wcCumEl = document.getElementById("wc-cumulative");
+    const wcCrossEl = document.getElementById("wc-cross-check");
     if (!WC || !wcBannerEl) return;
 
     function scrollToWinCheck() {
@@ -1922,14 +1924,17 @@ renderHistory();
     const latestDrawChecked = WC.latest_draw_checked;
 
     if (latestBadgeEl) {
+      const cd = WC.cross_draw || null;
+      const delayWinCnt = cd ? (cd.latest_draw_delayed_win_count || 0) : 0;
+      const delaySuffix = delayWinCnt > 0 ? ` · 🔁 과거 추천 지연 적중 ${delayWinCnt}게임!` : "";
       if (latestDrawChecked) {
-        const cls = latestDrawChecked.has_winner ? "win" : "miss";
+        const cls = (latestDrawChecked.has_winner || delayWinCnt > 0) ? "win" : "miss";
         const lbl = latestDrawChecked.has_winner
-          ? `🎉 ${latestDrawChecked.target_draw}회 추천 10게임 당첨 포함! (${latestDrawChecked.win_count}게임 · ${latestDrawChecked.total_prize.toLocaleString()}원)`
-          : `📋 ${latestDrawChecked.target_draw}회 추천 10게임 확인: 낙첨 (최고 ${latestDrawChecked.best_hit}개 일치)`;
+          ? `🎉 ${latestDrawChecked.target_draw}회 추천 10게임 당첨 포함! (${latestDrawChecked.win_count}게임 · ${latestDrawChecked.total_prize.toLocaleString()}원)${delaySuffix}`
+          : `📋 ${latestDrawChecked.target_draw}회 추천 10게임 확인: 낙첨 (최고 ${latestDrawChecked.best_hit}개 일치)${delaySuffix}`;
         latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn ${cls}" id="btn-jump-wincheck">${lbl}</button>`;
       } else if (WC.pending) {
-        latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn pending" id="btn-jump-wincheck">⏳ ${WC.pending.target_draw}회 추천 10게임 기록됨 · 추첨 후 자동 당첨 확인</button>`;
+        latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn pending" id="btn-jump-wincheck">⏳ ${WC.pending.target_draw}회 추천 10게임 기록됨 · 추첨 후 자동 당첨 확인${delaySuffix}</button>`;
       } else {
         latestBadgeEl.innerHTML = "";
       }
@@ -2065,6 +2070,104 @@ renderHistory();
       wcDetailEl.innerHTML = "";
       wcCumEl.innerHTML = "";
     }
+
+    // Render Cross-Draw / Delayed Hit Tracker (previous weeks' recommended 10 games vs latest/subsequent draws)
+    if (wcCrossEl && WC.cross_draw) {
+      const CD = WC.cross_draw;
+      const latestDelay = CD.latest_draw_delayed || [];
+      const allDelayWins = CD.all_delayed_wins || [];
+      const latestWinCnt = CD.latest_draw_delayed_win_count || 0;
+      const latestPrize = CD.latest_draw_delayed_prize || 0;
+
+      let inner = `<div style="border-top:1px solid var(--border);padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <div style="font-weight:800;font-size:0.92rem;">🔁 과거 추천 10게임 지연 적중 자동 추적 (이전 회차 추천 → 제 ${CD.last_draw.toLocaleString()}회 교차 대조)</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">이번 주 추천 번호뿐 아니라 <b>그전에 추천해 두었던 모든 과거 10게임</b>이 뒤늦게 당첨번호로 나오는지 매주 자동 확인합니다.</div>
+          </div>
+          <div class="pills">
+            <span class="pill carry">비교 과거 회차 ${CD.prior_sets_checked}개 (${CD.prior_sets_checked * 10}게임)</span>
+            <span class="pill ${CD.total_delayed_win_games > 0 ? 'neigh' : ''}">누적 지연 당첨 ${CD.total_delayed_win_games}게임${CD.total_delayed_prize > 0 ? ` · ${CD.total_delayed_prize.toLocaleString()}원` : ''}</span>
+          </div>
+        </div>`;
+
+      if (latestDelay.length === 0) {
+        const archivedCnt = CD.archived_rec_count || 0;
+        inner += `<div class="win-check-banner pending" style="margin-bottom:0;">
+          <div>
+            <div style="font-weight:800;font-size:0.86rem;">⏳ 과거 추천 교차 비교 대기 중 (현재 아카이브: ${archivedCnt}회차)</div>
+            <div style="margin-top:3px;font-size:0.79rem;color:#bfdbfe;">다음 <b>제 ${(CD.last_draw + 1).toLocaleString()}회</b> 추첨부터는 1,255회 신규 추천뿐 아니라 <b>이전 회차(제 1,254회~) 추천 10게임이 뒤늦게 나왔는지</b>까지 자동으로 교차 확인해 알려드립니다.</div>
+          </div>
+        </div>`;
+      } else {
+        if (latestWinCnt > 0) {
+          const hitHighlights = latestDelay
+            .filter(x => x.has_winner)
+            .map(x => `제 ${x.rec_draw}회 추천(+${x.lag}회 뒤): ${x.winning_games.map(w => `게임 #${String(w.game_no).padStart(2,"0")} (${w.rank}등·${w.prize.toLocaleString()}원)`).join(", ")}`)
+            .join(" / ");
+          inner += `<div class="win-check-banner win" style="margin-bottom:10px;">
+            <div>
+              <div style="font-weight:900;font-size:0.92rem;color:#6ee7b7;">🔥 과거 추천 번호 지연 적중! 제 ${CD.last_draw.toLocaleString()}회에서 이전 추천 ${latestWinCnt}게임 당첨 (${latestPrize.toLocaleString()}원)</div>
+              <div style="margin-top:4px;font-size:0.8rem;color:#d1fae5;">${hitHighlights}</div>
+            </div>
+          </div>`;
+        } else {
+          inner += `<div class="win-check-banner miss" style="margin-bottom:10px;">
+            <div>
+              <div style="font-weight:800;font-size:0.86rem;">📋 제 ${CD.last_draw.toLocaleString()}회 기준 과거 추천 ${latestDelay.length}개 회차(${latestDelay.length * 10}게임) 교차 확인 — 지연 당첨(5등↑) 없음 (최고 ${CD.latest_draw_delayed_best_hit}개 일치)</div>
+            </div>
+          </div>`;
+        }
+
+        const delayRows = latestDelay.map(x => {
+          const bestG = x.best_game;
+          const bestNums = bestG ? bestG.main.map(n => ballHtml(n, "xs")).join("") : "-";
+          const winTag = x.has_winner
+            ? `<span class="pill neigh" style="font-weight:800;">★ ${x.win_count}게임 당첨 (최고 ${x.best_rank}등)</span>`
+            : `<span style="color:var(--muted);font-size:0.76rem;">낙첨</span>`;
+          return `<tr class="${x.has_winner ? 'win-row-hl' : ''}">
+            <td style="font-weight:800;">제 ${x.rec_draw.toLocaleString()}회 추천</td>
+            <td><span class="pill">+${x.lag}회 뒤</span></td>
+            <td>${winTag}</td>
+            <td style="font-weight:800;color:${x.has_winner ? 'var(--green)' : 'var(--muted)'};">${x.best_hit}개${bestG && bestG.bonus_hit ? ' +B' : ''}</td>
+            <td><div class="balls" style="justify-content:center;">${bestNums}</div></td>
+            <td style="font-weight:${x.total_prize > 0 ? 800 : 500};color:${x.total_prize > 0 ? 'var(--green)' : 'var(--muted)'};">${x.total_prize.toLocaleString()}원</td>
+          </tr>`;
+        }).join("");
+
+        inner += `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>과거 추천 회차</th>
+            <th>지연 간격</th>
+            <th>제 ${CD.last_draw.toLocaleString()}회 당첨 여부</th>
+            <th>최고 적중</th>
+            <th>최고 적중 게임 번호</th>
+            <th>지연 당첨금</th>
+          </tr></thead>
+          <tbody>${delayRows}</tbody>
+        </table></div>`;
+      }
+
+      if (allDelayWins.length > 0) {
+        const allRows = allDelayWins.map(w => `<tr>
+          <td style="font-weight:800;">제 ${w.rec_draw.toLocaleString()}회 #${String(w.game_no).padStart(2,"0")}</td>
+          <td style="font-weight:800;">제 ${w.actual_draw.toLocaleString()}회 (+${w.lag}회 뒤)</td>
+          <td><div class="balls" style="justify-content:center;">${w.main.map(n => ballHtml(n, "xs")).join("")}</div></td>
+          <td><span class="pill neigh" style="font-weight:800;">★ ${w.rank}등 (${w.hit_cnt}개${w.bonus_hit ? '+B' : ''})</span></td>
+          <td style="font-weight:800;color:var(--green);">${w.prize.toLocaleString()}원</td>
+        </tr>`).join("");
+        inner += `<details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-size:0.8rem;color:var(--muted);font-weight:700;">📜 누적 과거 추천 지연 당첨 전체 이력 (${allDelayWins.length}건 펼쳐보기)</summary>
+          <div class="table-wrap" style="margin-top:8px;"><table>
+            <thead><tr><th>원래 추천 회차</th><th>실제 당첨 회차</th><th>추천 번호</th><th>등수</th><th>당첨금</th></tr></thead>
+            <tbody>${allRows}</tbody>
+          </table></div>
+        </details>`;
+      }
+
+      inner += `</div>`;
+      wcCrossEl.innerHTML = inner;
+    }
   })();
 
   // Render the single authoritative Weekly Final 10 Games on Tab 1 front-and-center!
@@ -2072,6 +2175,7 @@ renderHistory();
   const weeklyPills = document.getElementById("weekly-summary-pills");
   if (weeklyGrid && weeklyPills) {
     weeklyPills.innerHTML =
+      `<span class="pill neigh">역대 1등 중복 0건 (100% 신규 조합)</span>` +
       `<span class="pill neigh">고유 커버 번호 ${mcP.uniq_nums}/45 (100%)</span>` +
       `<span class="pill carry">고유 쌍 ${mcP.uniq_pairs}/${mcP.max_pairs} (100%) · 3-조합 ${mcP.uniq_triples}/${mcP.max_triples} (100%)</span>` +
       `<span class="pill neigh">중복 ≤ ${mcP.max_overlap ?? 1} · 번호당 ≤ ${mcP.max_ball_freq ?? 2}회 · 5등↑ ${mcP.p_hit3}%</span>` +

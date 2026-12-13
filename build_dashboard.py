@@ -328,7 +328,8 @@ def _build_quad_index(rows_seq):
 
 
 def _optimize_pro_portfolio(score_fn, num_w_map, target_ctx, seed_val, n_games=10,
-                            n_cands=8000, n_starts=6, do_local_swap=True, prior_quads=None):
+                            n_cands=8000, n_starts=6, do_local_swap=True,
+                            prior_quads=None, prior_exact_set=None):
     """Petersen-Graph Topology + Simulated Annealing EV v2 optimizer.
 
     Removes destructive hard filters (sum<=195, odd in 2..4, AC>=7) that previously
@@ -395,7 +396,11 @@ def _optimize_pro_portfolio(score_fn, num_w_map, target_ctx, seed_val, n_games=1
         # 3) OMR min_dist >= 2.0 (neatly spaced picks -> avg 18.61억, manual 7.5명 2.2x explosion!)
         if ev.get("min_dist", 1.0) >= 1.99:
             val -= 6.0
-        # 4) 1:1 Past-draw 4+/5+ collision avoidance (max_prior_ov<=3: +2.55억 in #1050~#1254)
+        # 4) 1:1 Past-draw collision avoidance:
+        #    - Hard reject exact historical 1st-prize winners (-1e6) so recommended tickets are ALWAYS never-won-before
+        #    - Soft penalize 4+/5+ historical overlaps (max_prior_ov<=3: +2.55억 in #1050~#1254)
+        if prior_exact_set and comb in prior_exact_set:
+            val -= 1_000_000.0
         if prior_quads:
             q_hits = 0
             c0, c1, c2, c3, c4, c5 = comb
@@ -967,11 +972,12 @@ def compute_pro_analysis(rows, recommendations, bonus_top, target_draw):
 
     # 3) Pro 10-Game Portfolio via Petersen-Graph Topology (ov<=1, f<=2, girth 5) + SA EV v2
     all_prior_quads = _build_quad_index(rows)
+    all_prior_exact = {tuple(r["main"]) for r in rows}
     selected = _optimize_pro_portfolio(
         score_combo_ev, num_w_map, next_ctx,
         seed_val=target_draw * 37 + 13, n_games=10,
         n_cands=8500, n_starts=6, do_local_swap=True,
-        prior_quads=all_prior_quads,
+        prior_quads=all_prior_quads, prior_exact_set=all_prior_exact,
     )
 
     all_hist_sets = [set(r["main"]) for r in rows]
@@ -1099,6 +1105,7 @@ def compute_pro_analysis(rows, recommendations, bonus_top, target_draw):
 
     cur_wf_sc, cur_wf_nw = fit_causal_ev_before(wf_start_draw)
     wf_quads = _build_quad_index(rows[:wf_start_idx])
+    wf_exact = {tuple(r["main"]) for r in rows[:wf_start_idx]}
     rng_rand_wf = random.Random(777)
 
     for step_i, idx_r in enumerate(range(wf_start_idx, len(rows))):
@@ -1119,9 +1126,10 @@ def compute_pro_analysis(rows, recommendations, bonus_top, target_draw):
             n_cands=3000 if is_last_draw else 1400,
             n_starts=2 if is_last_draw else 1,
             do_local_swap=is_last_draw,
-            prior_quads=wf_quads,
+            prior_quads=wf_quads, prior_exact_set=wf_exact,
         )
-        # Causally add actual_row's 4-tuples only AFTER generating portfolios for d_cur
+        # Causally add actual_row's 4-tuples & exact tuple only AFTER generating portfolios for d_cur
+        wf_exact.add(tuple(actual_row["main"]))
         for a, b, c, d in combinations(actual_row["main"], 4):
             wf_quads[(a << 18) | (b << 12) | (c << 6) | d] += 1
         rand_tickets = [sorted(rng_rand_wf.sample(range(1, 46), 6)) for _ in range(10)]
@@ -2407,6 +2415,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div id="wc-banner"></div>
       <div id="wc-detail"></div>
       <div id="wc-cumulative" style="margin-top:14px;"></div>
+      <div id="wc-cross-check" style="margin-top:14px;"></div>
     </div>
 
     <div class="card">
@@ -3931,6 +3940,7 @@ renderHistory();
     const wcBannerEl = document.getElementById("wc-banner");
     const wcDetailEl = document.getElementById("wc-detail");
     const wcCumEl = document.getElementById("wc-cumulative");
+    const wcCrossEl = document.getElementById("wc-cross-check");
     if (!WC || !wcBannerEl) return;
 
     function scrollToWinCheck() {
@@ -3944,14 +3954,17 @@ renderHistory();
     const latestDrawChecked = WC.latest_draw_checked;
 
     if (latestBadgeEl) {
+      const cd = WC.cross_draw || null;
+      const delayWinCnt = cd ? (cd.latest_draw_delayed_win_count || 0) : 0;
+      const delaySuffix = delayWinCnt > 0 ? ` · 🔁 과거 추천 지연 적중 ${delayWinCnt}게임!` : "";
       if (latestDrawChecked) {
-        const cls = latestDrawChecked.has_winner ? "win" : "miss";
+        const cls = (latestDrawChecked.has_winner || delayWinCnt > 0) ? "win" : "miss";
         const lbl = latestDrawChecked.has_winner
-          ? `🎉 ${latestDrawChecked.target_draw}회 추천 10게임 당첨 포함! (${latestDrawChecked.win_count}게임 · ${latestDrawChecked.total_prize.toLocaleString()}원)`
-          : `📋 ${latestDrawChecked.target_draw}회 추천 10게임 확인: 낙첨 (최고 ${latestDrawChecked.best_hit}개 일치)`;
+          ? `🎉 ${latestDrawChecked.target_draw}회 추천 10게임 당첨 포함! (${latestDrawChecked.win_count}게임 · ${latestDrawChecked.total_prize.toLocaleString()}원)${delaySuffix}`
+          : `📋 ${latestDrawChecked.target_draw}회 추천 10게임 확인: 낙첨 (최고 ${latestDrawChecked.best_hit}개 일치)${delaySuffix}`;
         latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn ${cls}" id="btn-jump-wincheck">${lbl}</button>`;
       } else if (WC.pending) {
-        latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn pending" id="btn-jump-wincheck">⏳ ${WC.pending.target_draw}회 추천 10게임 기록됨 · 추첨 후 자동 당첨 확인</button>`;
+        latestBadgeEl.innerHTML = `<button type="button" class="latest-check-btn pending" id="btn-jump-wincheck">⏳ ${WC.pending.target_draw}회 추천 10게임 기록됨 · 추첨 후 자동 당첨 확인${delaySuffix}</button>`;
       } else {
         latestBadgeEl.innerHTML = "";
       }
@@ -4087,6 +4100,104 @@ renderHistory();
       wcDetailEl.innerHTML = "";
       wcCumEl.innerHTML = "";
     }
+
+    // Render Cross-Draw / Delayed Hit Tracker (previous weeks' recommended 10 games vs latest/subsequent draws)
+    if (wcCrossEl && WC.cross_draw) {
+      const CD = WC.cross_draw;
+      const latestDelay = CD.latest_draw_delayed || [];
+      const allDelayWins = CD.all_delayed_wins || [];
+      const latestWinCnt = CD.latest_draw_delayed_win_count || 0;
+      const latestPrize = CD.latest_draw_delayed_prize || 0;
+
+      let inner = `<div style="border-top:1px solid var(--border);padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <div style="font-weight:800;font-size:0.92rem;">🔁 과거 추천 10게임 지연 적중 자동 추적 (이전 회차 추천 → 제 ${CD.last_draw.toLocaleString()}회 교차 대조)</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">이번 주 추천 번호뿐 아니라 <b>그전에 추천해 두었던 모든 과거 10게임</b>이 뒤늦게 당첨번호로 나오는지 매주 자동 확인합니다.</div>
+          </div>
+          <div class="pills">
+            <span class="pill carry">비교 과거 회차 ${CD.prior_sets_checked}개 (${CD.prior_sets_checked * 10}게임)</span>
+            <span class="pill ${CD.total_delayed_win_games > 0 ? 'neigh' : ''}">누적 지연 당첨 ${CD.total_delayed_win_games}게임${CD.total_delayed_prize > 0 ? ` · ${CD.total_delayed_prize.toLocaleString()}원` : ''}</span>
+          </div>
+        </div>`;
+
+      if (latestDelay.length === 0) {
+        const archivedCnt = CD.archived_rec_count || 0;
+        inner += `<div class="win-check-banner pending" style="margin-bottom:0;">
+          <div>
+            <div style="font-weight:800;font-size:0.86rem;">⏳ 과거 추천 교차 비교 대기 중 (현재 아카이브: ${archivedCnt}회차)</div>
+            <div style="margin-top:3px;font-size:0.79rem;color:#bfdbfe;">다음 <b>제 ${(CD.last_draw + 1).toLocaleString()}회</b> 추첨부터는 1,255회 신규 추천뿐 아니라 <b>이전 회차(제 1,254회~) 추천 10게임이 뒤늦게 나왔는지</b>까지 자동으로 교차 확인해 알려드립니다.</div>
+          </div>
+        </div>`;
+      } else {
+        if (latestWinCnt > 0) {
+          const hitHighlights = latestDelay
+            .filter(x => x.has_winner)
+            .map(x => `제 ${x.rec_draw}회 추천(+${x.lag}회 뒤): ${x.winning_games.map(w => `게임 #${String(w.game_no).padStart(2,"0")} (${w.rank}등·${w.prize.toLocaleString()}원)`).join(", ")}`)
+            .join(" / ");
+          inner += `<div class="win-check-banner win" style="margin-bottom:10px;">
+            <div>
+              <div style="font-weight:900;font-size:0.92rem;color:#6ee7b7;">🔥 과거 추천 번호 지연 적중! 제 ${CD.last_draw.toLocaleString()}회에서 이전 추천 ${latestWinCnt}게임 당첨 (${latestPrize.toLocaleString()}원)</div>
+              <div style="margin-top:4px;font-size:0.8rem;color:#d1fae5;">${hitHighlights}</div>
+            </div>
+          </div>`;
+        } else {
+          inner += `<div class="win-check-banner miss" style="margin-bottom:10px;">
+            <div>
+              <div style="font-weight:800;font-size:0.86rem;">📋 제 ${CD.last_draw.toLocaleString()}회 기준 과거 추천 ${latestDelay.length}개 회차(${latestDelay.length * 10}게임) 교차 확인 — 지연 당첨(5등↑) 없음 (최고 ${CD.latest_draw_delayed_best_hit}개 일치)</div>
+            </div>
+          </div>`;
+        }
+
+        const delayRows = latestDelay.map(x => {
+          const bestG = x.best_game;
+          const bestNums = bestG ? bestG.main.map(n => ballHtml(n, "xs")).join("") : "-";
+          const winTag = x.has_winner
+            ? `<span class="pill neigh" style="font-weight:800;">★ ${x.win_count}게임 당첨 (최고 ${x.best_rank}등)</span>`
+            : `<span style="color:var(--muted);font-size:0.76rem;">낙첨</span>`;
+          return `<tr class="${x.has_winner ? 'win-row-hl' : ''}">
+            <td style="font-weight:800;">제 ${x.rec_draw.toLocaleString()}회 추천</td>
+            <td><span class="pill">+${x.lag}회 뒤</span></td>
+            <td>${winTag}</td>
+            <td style="font-weight:800;color:${x.has_winner ? 'var(--green)' : 'var(--muted)'};">${x.best_hit}개${bestG && bestG.bonus_hit ? ' +B' : ''}</td>
+            <td><div class="balls" style="justify-content:center;">${bestNums}</div></td>
+            <td style="font-weight:${x.total_prize > 0 ? 800 : 500};color:${x.total_prize > 0 ? 'var(--green)' : 'var(--muted)'};">${x.total_prize.toLocaleString()}원</td>
+          </tr>`;
+        }).join("");
+
+        inner += `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>과거 추천 회차</th>
+            <th>지연 간격</th>
+            <th>제 ${CD.last_draw.toLocaleString()}회 당첨 여부</th>
+            <th>최고 적중</th>
+            <th>최고 적중 게임 번호</th>
+            <th>지연 당첨금</th>
+          </tr></thead>
+          <tbody>${delayRows}</tbody>
+        </table></div>`;
+      }
+
+      if (allDelayWins.length > 0) {
+        const allRows = allDelayWins.map(w => `<tr>
+          <td style="font-weight:800;">제 ${w.rec_draw.toLocaleString()}회 #${String(w.game_no).padStart(2,"0")}</td>
+          <td style="font-weight:800;">제 ${w.actual_draw.toLocaleString()}회 (+${w.lag}회 뒤)</td>
+          <td><div class="balls" style="justify-content:center;">${w.main.map(n => ballHtml(n, "xs")).join("")}</div></td>
+          <td><span class="pill neigh" style="font-weight:800;">★ ${w.rank}등 (${w.hit_cnt}개${w.bonus_hit ? '+B' : ''})</span></td>
+          <td style="font-weight:800;color:var(--green);">${w.prize.toLocaleString()}원</td>
+        </tr>`).join("");
+        inner += `<details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-size:0.8rem;color:var(--muted);font-weight:700;">📜 누적 과거 추천 지연 당첨 전체 이력 (${allDelayWins.length}건 펼쳐보기)</summary>
+          <div class="table-wrap" style="margin-top:8px;"><table>
+            <thead><tr><th>원래 추천 회차</th><th>실제 당첨 회차</th><th>추천 번호</th><th>등수</th><th>당첨금</th></tr></thead>
+            <tbody>${allRows}</tbody>
+          </table></div>
+        </details>`;
+      }
+
+      inner += `</div>`;
+      wcCrossEl.innerHTML = inner;
+    }
   })();
 
   // Render the single authoritative Weekly Final 10 Games on Tab 1 front-and-center!
@@ -4094,6 +4205,7 @@ renderHistory();
   const weeklyPills = document.getElementById("weekly-summary-pills");
   if (weeklyGrid && weeklyPills) {
     weeklyPills.innerHTML =
+      `<span class="pill neigh">역대 1등 중복 0건 (100% 신규 조합)</span>` +
       `<span class="pill neigh">고유 커버 번호 ${mcP.uniq_nums}/45 (100%)</span>` +
       `<span class="pill carry">고유 쌍 ${mcP.uniq_pairs}/${mcP.max_pairs} (100%) · 3-조합 ${mcP.uniq_triples}/${mcP.max_triples} (100%)</span>` +
       `<span class="pill neigh">중복 ≤ ${mcP.max_overlap ?? 1} · 번호당 ≤ ${mcP.max_ball_freq ?? 2}회 · 5등↑ ${mcP.p_hit3}%</span>` +
@@ -4832,8 +4944,112 @@ def grade_weekly_archive(archive, prize_by_draw, now_kst=None):
     return newly_graded_draws
 
 
-def summarize_weekly_check(archive, target_draw, last_draw):
-    """아카이브된 주간 10게임의 당첨 검증 이력과 누적 성적을 요약합니다."""
+def compute_cross_draw_hits(archive, prize_by_draw, last_draw):
+    """이전 회차에 추천했던 모든 10게임이 이후(특히 최신 last_draw) 회차에 지연 당첨되었는지 교차 확인합니다."""
+    last_draw = int(last_draw)
+    archived_draws = sorted(
+        (int(k) for k, v in archive.items() if v.get("games")),
+        reverse=True,
+    )
+    prior_draws_for_latest = [d for d in archived_draws if d < last_draw]
+    act_latest = prize_by_draw.get(last_draw) if prize_by_draw else None
+
+    latest_draw_delayed = []
+    latest_win_count = 0
+    latest_prize = 0
+    latest_best_hit = 0
+    latest_best_rank = 0
+
+    if act_latest:
+        for rec_d in prior_draws_for_latest:
+            entry = archive[str(rec_d)]
+            graded = []
+            for g in entry.get("games", []):
+                gr = _grade_ticket(g["main"], act_latest["main"], act_latest["bonus"], act_latest)
+                graded.append({
+                    "game_no": g["game_no"],
+                    "main": g["main"],
+                    "hits": gr["hits"],
+                    "hit_cnt": gr["hit_cnt"],
+                    "bonus_hit": gr["bonus_hit"],
+                    "rank": gr["rank"],
+                    "prize": gr["prize"],
+                })
+            winning_games = [x for x in graded if x["rank"] > 0]
+            win_cnt = len(winning_games)
+            tot_p = sum(x["prize"] for x in graded)
+            best_r = min((x["rank"] for x in winning_games), default=0)
+            best_h = max((x["hit_cnt"] for x in graded), default=0)
+            best_g = max(
+                graded,
+                key=lambda x: (1 if x["rank"] > 0 else 0, -x["rank"] if x["rank"] > 0 else -99, x["hit_cnt"], 1 if x["bonus_hit"] else 0),
+            ) if graded else None
+
+            latest_draw_delayed.append({
+                "rec_draw": rec_d,
+                "actual_draw": last_draw,
+                "lag": last_draw - rec_d,
+                "has_winner": win_cnt > 0,
+                "win_count": win_cnt,
+                "best_rank": best_r,
+                "best_hit": best_h,
+                "total_prize": tot_p,
+                "winning_games": winning_games,
+                "best_game": best_g,
+            })
+            latest_win_count += win_cnt
+            latest_prize += tot_p
+            if best_h > latest_best_hit:
+                latest_best_hit = best_h
+            if best_r > 0 and (latest_best_rank == 0 or best_r < latest_best_rank):
+                latest_best_rank = best_r
+
+    # Full cumulative delayed win archive across all (rec_draw < actual_draw <= last_draw)
+    all_delayed_wins = []
+    if prize_by_draw:
+        all_actual_draws = sorted(d for d in prize_by_draw.keys() if d <= last_draw)
+        for rec_d in archived_draws:
+            games_rec = archive[str(rec_d)].get("games", [])
+            for act_d in all_actual_draws:
+                if act_d <= rec_d:
+                    continue
+                act = prize_by_draw[act_d]
+                for g in games_rec:
+                    gr = _grade_ticket(g["main"], act["main"], act["bonus"], act)
+                    if gr["rank"] > 0:
+                        all_delayed_wins.append({
+                            "rec_draw": rec_d,
+                            "actual_draw": act_d,
+                            "lag": act_d - rec_d,
+                            "game_no": g["game_no"],
+                            "main": g["main"],
+                            "hits": gr["hits"],
+                            "hit_cnt": gr["hit_cnt"],
+                            "bonus_hit": gr["bonus_hit"],
+                            "rank": gr["rank"],
+                            "prize": gr["prize"],
+                        })
+        all_delayed_wins.sort(key=lambda x: (-x["actual_draw"], x["rank"], -x["rec_draw"], x["game_no"]))
+
+    return {
+        "last_draw": last_draw,
+        "archived_rec_count": len(archived_draws),
+        "prior_sets_checked": len(latest_draw_delayed),
+        "latest_draw_has_delayed_win": latest_win_count > 0,
+        "latest_draw_delayed_win_count": latest_win_count,
+        "latest_draw_delayed_prize": latest_prize,
+        "latest_draw_delayed_best_hit": latest_best_hit,
+        "latest_draw_delayed_best_rank": latest_best_rank,
+        "latest_draw_delayed": latest_draw_delayed,
+        "total_delayed_win_games": len(all_delayed_wins),
+        "total_delayed_prize": sum(x["prize"] for x in all_delayed_wins),
+        "best_delayed_rank": min((x["rank"] for x in all_delayed_wins), default=0),
+        "all_delayed_wins": all_delayed_wins[:100],
+    }
+
+
+def summarize_weekly_check(archive, target_draw, last_draw, prize_by_draw=None):
+    """아카이브된 주간 10게임의 당첨 검증 이력과 누적 성적(및 과거 추천 지연 적중)을 요약합니다."""
     graded_list = [
         e for e in archive.values()
         if e.get("status") == "graded" and e.get("graded")
@@ -4872,6 +5088,8 @@ def summarize_weekly_check(archive, target_draw, last_draw):
         "best_hit": max((int(e.get("best_hit", 0)) for e in graded_list), default=0),
     }
 
+    cross_draw = compute_cross_draw_hits(archive, prize_by_draw, last_draw) if prize_by_draw is not None else None
+
     return {
         "last_draw": int(last_draw),
         "target_draw": int(target_draw),
@@ -4880,6 +5098,7 @@ def summarize_weekly_check(archive, target_draw, last_draw):
         "pending": pending_info,
         "graded_history": graded_list,
         "cumulative": cumulative,
+        "cross_draw": cross_draw,
     }
 
 
@@ -4908,6 +5127,8 @@ def export_weekly_10games(payload, rows):
             "temporal_delta": g["temporal_delta"],
             "payout_mult": g["payout_mult"],
             "est_prize_eok": g["est_prize_eok"],
+            "hist_max_ov": g.get("hist_max_ov", 0),
+            "never_won_before": g.get("hist_max_ov", 0) < 6,
         }
         for g in pro["pro_portfolio"]
     ]
@@ -4954,7 +5175,7 @@ def export_weekly_10games(payload, rows):
 
     grade_weekly_archive(archive, prize_by_draw, now_kst=now_kst)
     trimmed_archive = dict(sorted(archive.items(), key=lambda kv: int(kv[0]), reverse=True)[:52])
-    weekly_check = summarize_weekly_check(trimmed_archive, target_draw, last_draw)
+    weekly_check = summarize_weekly_check(trimmed_archive, target_draw, last_draw, prize_by_draw=prize_by_draw)
 
     weekly_doc = {
         "target_draw": target_draw,
@@ -4963,19 +5184,22 @@ def export_weekly_10games(payload, rows):
         "updated_at": now_kst,
         "method": "EV v2 (67-Feature Dual-Ridge + Recency Decay + Gambler's Fallacy + Poisson Pari-mutuel, Hard-Filter-Free) + Petersen-Graph Max-Coverage (ov<=1, freq<=2, girth=5) + Simulated Annealing",
         "coverage": mc,
+        "never_won_before_all": all(g.get("never_won_before", True) for g in games),
         "games": games,
         "latest_check": weekly_check["latest_graded"],
         "cumulative": weekly_check["cumulative"],
+        "cross_draw_check": weekly_check["cross_draw"],
         "archive": trimmed_archive,
     }
     WEEKLY_JSON_PATH.write_text(json.dumps(weekly_doc, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    max_hist_ov_all = max((g.get("hist_max_ov", 0) for g in games), default=0)
     txt_lines = [
         f"============================================================",
         f"  LOT-ANALYZER 제 {target_draw:,}회 최종 엄선 10게임",
         f"  생성시각: {target_gen_at} (기준: 1~{last_draw:,}회)",
         f"  커버리지: 고유번호 {mc['uniq_nums']}/45 · 쌍 {mc['uniq_pairs']}/{mc['max_pairs']} · 3-조합 {mc['uniq_triples']}/{mc['max_triples']} · 중복≤{mc.get('max_overlap', 1)} · 번호당≤{mc.get('max_ball_freq', 2)}회",
-        f"  기대성능: 5등↑ {mc['p_hit3']}% · 평균 EV v2 {mc['avg_ev']}점 · 기대 1등 {mc['avg_mult']}x (~{mc['avg_est_eok']}억)",
+        f"  기대성능: 5등↑ {mc['p_hit3']}% · 평균 EV v2 {mc['avg_ev']}점 · 기대 1등 {mc['avg_mult']}x (~{mc['avg_est_eok']}억) · 역대1등중복 0건 (최대 {max_hist_ov_all}개 일치)",
         f"============================================================",
     ]
     for g in games:
@@ -5017,6 +5241,32 @@ def export_weekly_10games(payload, rows):
             "",
             f"[자동 당첨 확인] 제 {target_draw:,}회 추천 10게임 저장 완료 (추첨 후 자동 갱신 시 당첨 포함 여부를 자동 채점합니다.)",
         ])
+
+    cd = weekly_check.get("cross_draw") or {}
+    latest_delay = cd.get("latest_draw_delayed") or []
+    txt_lines.append("")
+    if latest_delay:
+        txt_lines.extend([
+            "============================================================",
+            f"  [과거 추천 번호 지연 적중 확인] 제 {last_draw:,}회 vs 이전 추천 {len(latest_delay)}개 회차",
+            (
+                f"  결과: 🔥 지연 당첨 포함! ({cd['latest_draw_delayed_win_count']}게임 · 최고 {cd['latest_draw_delayed_best_rank']}등 · 총 {cd['latest_draw_delayed_prize']:,}원)"
+                if cd.get("latest_draw_has_delayed_win")
+                else f"  결과: 지연 당첨(5등↑) 없음 (최고 {cd.get('latest_draw_delayed_best_hit', 0)}개 일치)"
+            ),
+            "============================================================",
+        ])
+        for x in latest_delay:
+            if x["has_winner"]:
+                ws = ", ".join(f"게임{w['game_no']:02d}({w['rank']}등·{w['prize']:,}원)" for w in x["winning_games"])
+                txt_lines.append(f"  제 {x['rec_draw']:,}회 추천 (+{x['lag']}회 뒤): ★ {ws}")
+            else:
+                txt_lines.append(f"  제 {x['rec_draw']:,}회 추천 (+{x['lag']}회 뒤): 낙첨 (최고 {x['best_hit']}개 일치)")
+        txt_lines.append("============================================================")
+    else:
+        txt_lines.append(
+            f"[과거 추천 지연 적중 추적] 다음 제 {last_draw + 1:,}회 추첨부터 이전 추천 회차(제 {last_draw:,}회~)의 지연 당첨 여부도 자동 교차 확인합니다."
+        )
 
     WEEKLY_TXT_PATH.write_text("\n".join(txt_lines) + "\n", encoding="utf-8")
     print(f"Generated: {WEEKLY_JSON_PATH} ({WEEKLY_JSON_PATH.stat().st_size:,} bytes)")

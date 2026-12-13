@@ -168,6 +168,15 @@ class TestLottoAnalyzer(unittest.TestCase):
         self.assertEqual(len(pairs), 150)
         self.assertEqual(len(triples), 200)
 
+        # Guarantee: NONE of the recommended 10 games have ever won before (no 6-match or 5-match with any historical draw)
+        prize_rows = json.loads((BASE_DIR / "prize_history.json").read_text(encoding="utf-8"))
+        hist_sets = [set(r["main"]) for r in prize_rows]
+        self.assertTrue(doc.get("never_won_before_all", False))
+        for idx, gset in enumerate(sets, 1):
+            max_hist_ov = max(len(gset & hs) for hs in hist_sets)
+            self.assertLess(max_hist_ov, 6, f"Game {idx} duplicates a past 1st-prize winning draw!")
+            self.assertLessEqual(max_hist_ov, 4, f"Game {idx} shares >=5 numbers with a past winning draw!")
+
     def test_dashboard_html_and_data_js_integrity(self):
         js_raw = (BASE_DIR / "lotto_data.js").read_text(encoding="utf-8")
         self.assertTrue(js_raw.startswith("window.LOTTO_DATA = "))
@@ -182,6 +191,7 @@ class TestLottoAnalyzer(unittest.TestCase):
         self.assertIn("weekly_check", payload)
         self.assertIn("cumulative", payload["weekly_check"])
         self.assertIn("graded_history", payload["weekly_check"])
+        self.assertIn("cross_draw", payload["weekly_check"])
 
         html = (BASE_DIR / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("__TITLE_RANGE__", html)
@@ -277,6 +287,65 @@ class TestLottoAnalyzer(unittest.TestCase):
             tmp_json2.write_text(json.dumps(saved_doc2, ensure_ascii=False), encoding="utf-8")
             self.assertIn("낙첨", ul.get_commit_win_tag(tmp_json2))
             self.assertEqual(len(g2_main), 6)
+
+    def test_cross_draw_delayed_hit_tracking(self):
+        orig_doc = json.loads((BASE_DIR / "weekly_10games.json").read_text(encoding="utf-8"))
+        target_draw = int(orig_doc["target_draw"])
+        prev_draw = target_draw - 1
+        self.assertIn(str(prev_draw), orig_doc.get("archive", {}), "Expected prior draw in archive")
+
+        # Pick 4 numbers from prev_draw's Game 1 so when target_draw arrives, prev_draw hits a delayed 4th prize!
+        prev_g1 = orig_doc["archive"][str(prev_draw)]["games"][0]["main"]
+        fillers = [n for n in range(1, 46) if n not in prev_g1][:2]
+        delayed_actual_main = sorted(prev_g1[:4] + fillers)
+        delayed_bonus = next(n for n in range(1, 46) if n not in delayed_actual_main)
+
+        fake_draws = [
+            {
+                "draw": prev_draw,
+                "date": "20261212",
+                "main": [24, 33, 36, 39, 41, 43],
+                "bonus": 23,
+                "r1_prize": 1465062394,
+                "r2_prize": 65993802,
+                "r3_prize": 1596973,
+            },
+            {
+                "draw": target_draw,
+                "date": "20261219",
+                "main": delayed_actual_main,
+                "bonus": delayed_bonus,
+                "r1_prize": 2200000000,
+                "r2_prize": 55000000,
+                "r3_prize": 1500000,
+            },
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_json = Path(tmpdir) / "weekly_10games.json"
+            tmp_json.write_text(json.dumps(orig_doc, ensure_ascii=False), encoding="utf-8")
+
+            res = ul.check_weekly_10games_wins(fake_draws, weekly_json_path=tmp_json, save=True)
+            cd = res["summary"]["cross_draw"]
+            self.assertIsNotNone(cd)
+            self.assertEqual(cd["last_draw"], target_draw)
+            self.assertGreaterEqual(cd["prior_sets_checked"], 1)
+            self.assertTrue(cd["latest_draw_has_delayed_win"])
+            self.assertGreaterEqual(cd["latest_draw_delayed_win_count"], 1)
+            self.assertGreaterEqual(cd["latest_draw_delayed_prize"], 50000)
+            self.assertTrue(any(w["rec_draw"] == prev_draw and w["actual_draw"] == target_draw and w["lag"] == 1 for w in cd["all_delayed_wins"]))
+
+            console_cd = ul.format_cross_draw_console(cd)
+            self.assertIn("지연 당첨 포함!", console_cd)
+            self.assertIn(f"제 {prev_draw:,}회 추천 (+1회 뒤)", console_cd)
+
+            saved = json.loads(tmp_json.read_text(encoding="utf-8"))
+            saved["based_on_last_draw"] = target_draw
+            tmp_json.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+            md = ul.format_win_check_markdown(saved, draws=fake_draws)
+            self.assertIn("과거 추천 번호 지연 적중 확인", md)
+            self.assertIn("지연 적중!", md)
+            self.assertIn("+지연적중", ul.get_commit_win_tag(tmp_json))
 
 
 if __name__ == "__main__":

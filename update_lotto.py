@@ -250,12 +250,13 @@ def check_weekly_10games_wins(
 
     newly_graded = bd.grade_weekly_archive(archive, prize_by_draw)
     trimmed_archive = dict(sorted(archive.items(), key=lambda kv: int(kv[0]), reverse=True)[:52])
-    summary = bd.summarize_weekly_check(trimmed_archive, target_draw, last_draw)
+    summary = bd.summarize_weekly_check(trimmed_archive, target_draw, last_draw, prize_by_draw=prize_by_draw)
 
-    if save and newly_graded:
+    if save and (newly_graded or doc.get("cross_draw_check") != summary["cross_draw"]):
         doc["archive"] = trimmed_archive
         doc["latest_check"] = summary["latest_graded"]
         doc["cumulative"] = summary["cumulative"]
+        doc["cross_draw_check"] = summary["cross_draw"]
         weekly_json_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
 
     return {
@@ -297,6 +298,42 @@ def format_win_check_console(entry: dict) -> str:
     return "\n".join(lines)
 
 
+def format_cross_draw_console(cd: dict | None) -> str:
+    """과거 추천 10게임의 지연/교차 적중 결과를 터미널 출력 문자열로 포맷합니다."""
+    if not cd:
+        return ""
+    latest_delay = cd.get("latest_draw_delayed") or []
+    last_draw = int(cd.get("last_draw", 0))
+    if not latest_delay:
+        return (
+            f"[과거 추천 지연 적중] 제 {last_draw:,}회 이전 비교 대상 아카이브 없음 "
+            f"(다음 제 {last_draw + 1:,}회부터 이전 회차 추천 번호 교차 확인 시작)"
+        )
+    verdict = (
+        f"🔥 지연 당첨 포함! ({cd['latest_draw_delayed_win_count']}게임 · "
+        f"최고 {cd['latest_draw_delayed_best_rank']}등 · 총 {cd['latest_draw_delayed_prize']:,}원)"
+        if cd.get("latest_draw_has_delayed_win")
+        else f"지연 당첨 없음 (최고 {cd.get('latest_draw_delayed_best_hit', 0)}개 일치)"
+    )
+    lines = [
+        "============================================================",
+        f"  [과거 추천 지연 적중] 제 {last_draw:,}회 vs 이전 추천 {len(latest_delay)}개 회차 ({len(latest_delay) * 10}게임)",
+        f"  확인 결과: {verdict}",
+        "============================================================",
+    ]
+    for x in latest_delay:
+        if x["has_winner"]:
+            ws = ", ".join(
+                f"게임{w['game_no']:02d}({w['rank']}등·{w['hit_cnt']}개{'+B' if w['bonus_hit'] else ''}·{w['prize']:,}원)"
+                for w in x["winning_games"]
+            )
+            lines.append(f"  제 {x['rec_draw']:,}회 추천 (+{x['lag']}회 뒤): ★ {ws}")
+        else:
+            lines.append(f"  제 {x['rec_draw']:,}회 추천 (+{x['lag']}회 뒤): 낙첨 (최고 {x['best_hit']}개 일치)")
+    lines.append("============================================================")
+    return "\n".join(lines)
+
+
 def print_win_check_report(check_res: dict | None) -> None:
     if not check_res:
         print("[당첨 확인] 저장된 weekly_10games.json 이력이 없습니다.")
@@ -321,6 +358,10 @@ def print_win_check_report(check_res: dict | None) -> None:
         )
     else:
         print(f"[당첨 확인] 제 {summary['last_draw']:,}회에 대한 사전 추천 아카이브가 없습니다.")
+
+    cd_txt = format_cross_draw_console(summary.get("cross_draw"))
+    if cd_txt:
+        print(cd_txt)
 
 
 def format_win_check_markdown(
@@ -398,6 +439,35 @@ def format_win_check_markdown(
             f"> ⏳ **제 {target_draw:,}회 추천 10게임 저장 완료** — 추첨 결과가 반영되는 다음 자동 갱신 시 당첨 포함 여부를 자동 채점합니다."
         )
 
+    cd = weekly_doc.get("cross_draw_check") or {}
+    latest_delay = cd.get("latest_draw_delayed") or []
+    lines.extend(["", "### 🔁 과거 추천 번호 지연 적중 확인 (이전 회차 추천 → 최신 회차)"])
+    if latest_delay:
+        if cd.get("latest_draw_has_delayed_win"):
+            lines.append(
+                f"> 🔥 **과거 추천 지연 적중!** 제 {cd['last_draw']:,}회에서 이전 추천 "
+                f"**{cd['latest_draw_delayed_win_count']}게임 당첨** (최고 **{cd['latest_draw_delayed_best_rank']}등**, "
+                f"총 **{cd['latest_draw_delayed_prize']:,}원**)"
+            )
+        else:
+            lines.append(
+                f"> 📋 제 {cd['last_draw']:,}회 기준 이전 추천 {len(latest_delay)}개 회차({len(latest_delay) * 10}게임) 교차 확인 — "
+                f"지연 당첨(5등↑) 없음 (최고 **{cd.get('latest_draw_delayed_best_hit', 0)}개** 일치)"
+            )
+        lines.extend([
+            "",
+            "| 과거 추천 회차 | 지연 간격 | 당첨 여부 | 최고 적중 | 지연 당첨금 |",
+            "|---:|---:|---|---:|---:|",
+        ])
+        for x in latest_delay:
+            w_tag = f"**★ {x['win_count']}게임 (최고 {x['best_rank']}등)**" if x["has_winner"] else "낙첨"
+            p_tag = f"**{x['total_prize']:,}원**" if x["total_prize"] > 0 else "0원"
+            lines.append(f"| 제 {x['rec_draw']:,}회 | +{x['lag']}회 뒤 | {w_tag} | {x['best_hit']}개 | {p_tag} |")
+    else:
+        lines.append(
+            f"> ⏳ 다음 제 {last_draw + 1:,}회 추첨부터 이전 회차에 추천했던 10게임의 지연 당첨 여부도 자동으로 교차 확인합니다."
+        )
+
     games = weekly_doc.get("games") or []
     if games:
         lines.extend([
@@ -424,11 +494,17 @@ def get_commit_win_tag(weekly_json_path: Path = WEEKLY_JSON_PATH) -> str:
     doc = json.loads(weekly_json_path.read_text(encoding="utf-8"))
     last_draw = int(doc.get("based_on_last_draw", 0))
     latest_chk = doc.get("latest_check")
+    cd = doc.get("cross_draw_check") or {}
+    delay_tag = (
+        f"+지연적중{cd['latest_draw_delayed_win_count']}"
+        if int(cd.get("last_draw", 0)) == last_draw and cd.get("latest_draw_has_delayed_win")
+        else ""
+    )
     if latest_chk and int(latest_chk.get("target_draw", 0)) == last_draw:
         if latest_chk.get("has_winner"):
-            return f"당첨포함({latest_chk['win_count']}게임·최고{latest_chk['best_rank']}등·{latest_chk['total_prize']:,}원)"
-        return f"낙첨(최고{latest_chk.get('best_hit', 0)}개)"
-    return "추천아카이브대기"
+            return f"당첨포함({latest_chk['win_count']}게임·최고{latest_chk['best_rank']}등·{latest_chk['total_prize']:,}원){delay_tag}"
+        return f"낙첨(최고{latest_chk.get('best_hit', 0)}개){delay_tag}"
+    return f"추천아카이브대기{delay_tag}"
 
 
 def write_summary_markdown(draws: list[dict], summary_path: Path | None = None) -> None:
