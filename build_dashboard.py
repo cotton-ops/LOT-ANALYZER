@@ -281,6 +281,7 @@ def _make_ev_scorer(model, alpha_el, beta_el, lambda_base, avg_r1_pool_eok):
             "payout_mult": round(mult, 2),
             "est_prize_eok": round(exp_eok, 1),
             "omr_spread": round(feat["omr_spread"], 2),
+            "min_dist": round(feat["min_dist"], 2),
             "low12": feat["low12"],
             "high32": feat["high32"],
             "gap_std": round(feat["gap_std"], 2),
@@ -316,14 +317,26 @@ PETERSEN_POS_VERTS = tuple(
 )
 
 
+def _build_quad_index(rows_seq):
+    """Build packed 4-number subset frequency index for O(15) 1:1 past-draw collision checks."""
+    q_cnt = Counter()
+    for r in rows_seq:
+        m = r["main"]
+        for a, b, c, d in combinations(m, 4):
+            q_cnt[(a << 18) | (b << 12) | (c << 6) | d] += 1
+    return q_cnt
+
+
 def _optimize_pro_portfolio(score_fn, num_w_map, target_ctx, seed_val, n_games=10,
-                            n_cands=8000, n_starts=6, do_local_swap=True):
+                            n_cands=8000, n_starts=6, do_local_swap=True, prior_quads=None):
     """Petersen-Graph Topology + Simulated Annealing EV v2 optimizer.
 
     Removes destructive hard filters (sum<=195, odd in 2..4, AC>=7) that previously
     excluded 47.5% of real draws including the highest-EV sum>195 blue-ocean regime,
     while strictly enforcing the globally optimal 10-game covering topology
-    (N=45/45, P=150/150, T=200/200, max_overlap<=1, max_ball_freq<=2, girth=5).
+    (N=45/45, P=150/150, T=200/200, max_overlap<=1, max_ball_freq<=2, girth=5)
+    and incorporating Donghaeng-era manual-overdispersion (Fano=5.94) & 1:1 past-draw
+    4+/5+ collision avoidance guardrails.
     """
     if n_games != 10:
         raise ValueError(f"Petersen topology optimizer requires n_games=10 (got {n_games})")
@@ -334,6 +347,7 @@ def _optimize_pro_portfolio(score_fn, num_w_map, target_ctx, seed_val, n_games=1
     # Pre-rank balls by blue-ocean affinity so restart 0 seeds the 15 double-use edges smartly
     ball_prior = {}
     prev_main = target_ctx["prev_main"] if target_ctx else set()
+    gaps_cur = target_ctx["gaps"] if target_ctx else {}
     for n in range(1, 46):
         sc = -num_w_map.get(n, 0.0) * 100.0
         if n >= 32:
@@ -341,18 +355,67 @@ def _optimize_pro_portfolio(score_fn, num_w_map, target_ctx, seed_val, n_games=1
         elif n <= 12:
             sc -= 0.65
         if n in prev_main:
-            sc += 0.45
+            sc += 0.55
+        # De-prioritize long-cold balls (>=15 draws cold) on 2x edges (crowds chase them!)
+        if gaps_cur.get(n, 0) >= 15:
+            sc -= 0.60
         ball_prior[n] = sc
 
     def ticket_obj(comb, ev):
         val = ev["ev_score"] + ev["payout_mult"] * 22.0
         # Soft floor prevents dumping bad balls into a single throwaway ticket
-        if ev["ev_score"] < 58.0:
-            val -= (58.0 - ev["ev_score"]) * 1.8
-        # Soft penalty only for 4-in-a-row+ runs (cons >= 3 historically crowded: avg 17.4억 / 13.9 winners)
+        if ev["ev_score"] < 62.0:
+            val -= (62.0 - ev["ev_score"]) * 1.8
+        # Manual-overdispersion guardrails (Fano=5.94 empirical findings on #836~#1254):
+        # 1) 4-in-a-row+ runs (cons >= 3: avg 17.4억 / 13.9 winners)
         cons = count_consecutives(comb)
         if cons >= 3:
             val -= (cons - 2) * 10.0
+        # 2) Extreme single-decade crowding (max_zone>=5: 19.65억, manual 9.0명; empty_zones>=3: 20.23억, manual 6.6명)
+        z0 = z1 = z2 = z3 = z4 = 0
+        for n in comb:
+            if n <= 10:
+                z0 += 1
+            elif n <= 20:
+                z1 += 1
+            elif n <= 30:
+                z2 += 1
+            elif n <= 40:
+                z3 += 1
+            else:
+                z4 += 1
+        ez = (z0 == 0) + (z1 == 0) + (z2 == 0) + (z3 == 0) + (z4 == 0)
+        mz = max(z0, z1, z2, z3, z4)
+        if ez >= 3:
+            val -= 6.0
+        if mz >= 5:
+            val -= 10.0
+        elif mz == 4:
+            val -= 1.0
+        # 3) OMR min_dist >= 2.0 (neatly spaced picks -> avg 18.61억, manual 7.5명 2.2x explosion!)
+        if ev.get("min_dist", 1.0) >= 1.99:
+            val -= 6.0
+        # 4) 1:1 Past-draw 4+/5+ collision avoidance (max_prior_ov<=3: +2.55억 in #1050~#1254)
+        if prior_quads:
+            q_hits = 0
+            c0, c1, c2, c3, c4, c5 = comb
+            q_hits += prior_quads.get((c0 << 18) | (c1 << 12) | (c2 << 6) | c3, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c1 << 12) | (c2 << 6) | c4, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c1 << 12) | (c2 << 6) | c5, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c1 << 12) | (c3 << 6) | c4, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c1 << 12) | (c3 << 6) | c5, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c1 << 12) | (c4 << 6) | c5, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c2 << 12) | (c3 << 6) | c4, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c2 << 12) | (c3 << 6) | c5, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c2 << 12) | (c4 << 6) | c5, 0)
+            q_hits += prior_quads.get((c0 << 18) | (c3 << 12) | (c4 << 6) | c5, 0)
+            q_hits += prior_quads.get((c1 << 18) | (c2 << 12) | (c3 << 6) | c4, 0)
+            q_hits += prior_quads.get((c1 << 18) | (c2 << 12) | (c3 << 6) | c5, 0)
+            q_hits += prior_quads.get((c1 << 18) | (c2 << 12) | (c4 << 6) | c5, 0)
+            q_hits += prior_quads.get((c1 << 18) | (c3 << 12) | (c4 << 6) | c5, 0)
+            q_hits += prior_quads.get((c2 << 18) | (c3 << 12) | (c4 << 6) | c5, 0)
+            if q_hits:
+                val -= q_hits * 3.5
         return val
 
     best_games = None
@@ -903,10 +966,12 @@ def compute_pro_analysis(rows, recommendations, bonus_top, target_draw):
     crowded_draws = sorted(mod800, key=lambda x: (-x["pop3"], x["r1_prize_eok"]))[:6]
 
     # 3) Pro 10-Game Portfolio via Petersen-Graph Topology (ov<=1, f<=2, girth 5) + SA EV v2
+    all_prior_quads = _build_quad_index(rows)
     selected = _optimize_pro_portfolio(
         score_combo_ev, num_w_map, next_ctx,
         seed_val=target_draw * 37 + 13, n_games=10,
         n_cands=8500, n_starts=6, do_local_swap=True,
+        prior_quads=all_prior_quads,
     )
 
     all_hist_sets = [set(r["main"]) for r in rows]
@@ -1033,6 +1098,7 @@ def compute_pro_analysis(rows, recommendations, bonus_top, target_draw):
     last_postmortem = None
 
     cur_wf_sc, cur_wf_nw = fit_causal_ev_before(wf_start_draw)
+    wf_quads = _build_quad_index(rows[:wf_start_idx])
     rng_rand_wf = random.Random(777)
 
     for step_i, idx_r in enumerate(range(wf_start_idx, len(rows))):
@@ -1053,7 +1119,11 @@ def compute_pro_analysis(rows, recommendations, bonus_top, target_draw):
             n_cands=3000 if is_last_draw else 1400,
             n_starts=2 if is_last_draw else 1,
             do_local_swap=is_last_draw,
+            prior_quads=wf_quads,
         )
+        # Causally add actual_row's 4-tuples only AFTER generating portfolios for d_cur
+        for a, b, c, d in combinations(actual_row["main"], 4):
+            wf_quads[(a << 18) | (b << 12) | (c << 6) | d] += 1
         rand_tickets = [sorted(rng_rand_wf.sample(range(1, 46), 6)) for _ in range(10)]
 
         # Grade all 3 portfolios
