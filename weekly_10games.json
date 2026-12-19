@@ -1,8 +1,8 @@
 {
-  "target_draw": 1255,
-  "based_on_last_draw": 1254,
-  "generated_at": "2026-12-13 20:23:58 KST",
-  "updated_at": "2026-12-13 20:37:33 KST",
+  "target_draw": 1256,
+  "based_on_last_draw": 1255,
+  "generated_at": "2026-12-19 22:29:01 KST",
+  "updated_at": "2026-12-19 22:29:01 KST",
   "method": "EV v2 (67-Feature Dual-Ridge + Recency Decay + Gambler's Fallacy + Poisson Pari-mutuel, Hard-Filter-Free) + Petersen-Graph Max-Coverage (ov<=1, freq<=2, girth=5) + Simulated Annealing",
   "coverage": {
     "uniq_nums": 45,
@@ -13,240 +13,240 @@
     "avg_overlap": 0.33,
     "max_overlap": 1,
     "max_ball_freq": 2,
-    "p_hit3": 22.87,
-    "p_hit4": 1.4,
+    "p_hit3": 22.96,
+    "p_hit4": 1.32,
     "p_hit5": 0.025,
-    "avg_ev": 73.6,
-    "avg_mult": 1.36,
-    "avg_est_eok": 26.6
+    "avg_ev": 74.7,
+    "avg_mult": 1.37,
+    "avg_est_eok": 26.9
   },
   "never_won_before_all": true,
   "games": [
     {
       "game_no": 1,
       "main": [
-        3,
-        5,
+        1,
+        29,
+        30,
+        32,
         36,
-        37,
-        39,
-        41
+        38
       ],
-      "bonus": 4,
-      "sum": 161,
-      "odd": 5,
-      "even": 1,
-      "ac": 6,
-      "ev_score": 85.1,
-      "struct_ev_score": 79.4,
-      "temporal_delta": 5.7,
-      "payout_mult": 1.51,
-      "est_prize_eok": 29.6,
-      "hist_max_ov": 4,
+      "bonus": 44,
+      "sum": 166,
+      "odd": 2,
+      "even": 4,
+      "ac": 8,
+      "ev_score": 86.6,
+      "struct_ev_score": 89.0,
+      "temporal_delta": -2.4,
+      "payout_mult": 1.54,
+      "est_prize_eok": 30.1,
+      "hist_max_ov": 3,
       "never_won_before": true
     },
     {
       "game_no": 2,
       "main": [
-        7,
-        31,
-        35,
+        2,
+        34,
+        36,
+        39,
         40,
-        41,
         43
       ],
-      "bonus": 4,
-      "sum": 197,
-      "odd": 5,
-      "even": 1,
-      "ac": 10,
-      "ev_score": 79.4,
-      "struct_ev_score": 76.8,
-      "temporal_delta": 2.6,
-      "payout_mult": 1.43,
-      "est_prize_eok": 28.0,
+      "bonus": 44,
+      "sum": 194,
+      "odd": 2,
+      "even": 4,
+      "ac": 8,
+      "ev_score": 84.7,
+      "struct_ev_score": 86.0,
+      "temporal_delta": -1.3,
+      "payout_mult": 1.51,
+      "est_prize_eok": 29.5,
       "hist_max_ov": 3,
       "never_won_before": true
     },
     {
       "game_no": 3,
       "main": [
-        2,
-        24,
-        26,
+        3,
+        22,
+        23,
         27,
-        36,
-        42
+        29,
+        45
       ],
-      "bonus": 4,
-      "sum": 157,
-      "odd": 1,
-      "even": 5,
+      "bonus": 44,
+      "sum": 149,
+      "odd": 5,
+      "even": 1,
       "ac": 10,
-      "ev_score": 77.5,
-      "struct_ev_score": 74.8,
-      "temporal_delta": 2.7,
-      "payout_mult": 1.41,
-      "est_prize_eok": 27.5,
-      "hist_max_ov": 3,
+      "ev_score": 80.9,
+      "struct_ev_score": 78.3,
+      "temporal_delta": 2.6,
+      "payout_mult": 1.45,
+      "est_prize_eok": 28.4,
+      "hist_max_ov": 4,
       "never_won_before": true
     },
     {
       "game_no": 4,
       "main": [
-        1,
+        4,
+        23,
         25,
+        26,
         28,
-        29,
-        32,
-        34
+        41
       ],
-      "bonus": 4,
-      "sum": 149,
+      "bonus": 44,
+      "sum": 147,
       "odd": 3,
       "even": 3,
       "ac": 8,
-      "ev_score": 76.8,
-      "struct_ev_score": 78.1,
-      "temporal_delta": -1.3,
+      "ev_score": 77.1,
+      "struct_ev_score": 73.6,
+      "temporal_delta": 3.5,
       "payout_mult": 1.4,
-      "est_prize_eok": 27.3,
-      "hist_max_ov": 4,
+      "est_prize_eok": 27.4,
+      "hist_max_ov": 3,
       "never_won_before": true
     },
     {
       "game_no": 5,
       "main": [
-        6,
-        8,
-        32,
-        33,
-        35,
-        44
+        12,
+        14,
+        16,
+        20,
+        21,
+        45
       ],
-      "bonus": 4,
-      "sum": 158,
+      "bonus": 44,
+      "sum": 128,
       "odd": 2,
       "even": 4,
       "ac": 8,
-      "ev_score": 76.2,
-      "struct_ev_score": 75.1,
-      "temporal_delta": 1.1,
-      "payout_mult": 1.39,
-      "est_prize_eok": 27.2,
-      "hist_max_ov": 4,
+      "ev_score": 77.1,
+      "struct_ev_score": 70.3,
+      "temporal_delta": 6.8,
+      "payout_mult": 1.4,
+      "est_prize_eok": 27.4,
+      "hist_max_ov": 3,
       "never_won_before": true
     },
     {
       "game_no": 6,
       "main": [
-        4,
-        22,
-        23,
+        5,
         28,
-        30,
-        39
+        31,
+        37,
+        39,
+        42
       ],
       "bonus": 44,
-      "sum": 146,
-      "odd": 2,
-      "even": 4,
-      "ac": 10,
-      "ev_score": 73.5,
-      "struct_ev_score": 73.4,
-      "temporal_delta": 0.1,
-      "payout_mult": 1.35,
-      "est_prize_eok": 26.5,
+      "sum": 182,
+      "odd": 4,
+      "even": 2,
+      "ac": 8,
+      "ev_score": 74.2,
+      "struct_ev_score": 74.0,
+      "temporal_delta": 0.2,
+      "payout_mult": 1.36,
+      "est_prize_eok": 26.7,
       "hist_max_ov": 3,
       "never_won_before": true
     },
     {
       "game_no": 7,
       "main": [
-        14,
-        16,
-        17,
-        20,
-        21,
-        43
+        7,
+        15,
+        18,
+        19,
+        41,
+        44
       ],
       "bonus": 4,
-      "sum": 131,
-      "odd": 3,
-      "even": 3,
-      "ac": 7,
-      "ev_score": 72.2,
-      "struct_ev_score": 71.3,
-      "temporal_delta": 0.9,
-      "payout_mult": 1.33,
-      "est_prize_eok": 26.1,
-      "hist_max_ov": 3,
+      "sum": 144,
+      "odd": 4,
+      "even": 2,
+      "ac": 8,
+      "ev_score": 69.9,
+      "struct_ev_score": 71.5,
+      "temporal_delta": -1.6,
+      "payout_mult": 1.31,
+      "est_prize_eok": 25.6,
+      "hist_max_ov": 4,
       "never_won_before": true
     },
     {
       "game_no": 8,
       "main": [
-        15,
-        19,
-        21,
-        26,
-        29,
-        38
+        6,
+        10,
+        32,
+        33,
+        35,
+        44
       ],
       "bonus": 4,
-      "sum": 148,
-      "odd": 4,
-      "even": 2,
+      "sum": 160,
+      "odd": 2,
+      "even": 4,
       "ac": 10,
-      "ev_score": 66.7,
-      "struct_ev_score": 69.8,
-      "temporal_delta": -3.1,
-      "payout_mult": 1.27,
-      "est_prize_eok": 24.8,
+      "ev_score": 68.9,
+      "struct_ev_score": 70.3,
+      "temporal_delta": -1.4,
+      "payout_mult": 1.29,
+      "est_prize_eok": 25.3,
       "hist_max_ov": 3,
       "never_won_before": true
     },
     {
       "game_no": 9,
       "main": [
-        10,
-        12,
-        13,
-        42,
-        44,
-        45
+        9,
+        15,
+        17,
+        21,
+        24,
+        43
       ],
-      "bonus": 4,
-      "sum": 166,
-      "odd": 2,
-      "even": 4,
-      "ac": 5,
-      "ev_score": 65.4,
-      "struct_ev_score": 67.6,
-      "temporal_delta": -2.2,
-      "payout_mult": 1.25,
-      "est_prize_eok": 24.5,
+      "bonus": 44,
+      "sum": 129,
+      "odd": 5,
+      "even": 1,
+      "ac": 9,
+      "ev_score": 63.9,
+      "struct_ev_score": 66.4,
+      "temporal_delta": -2.5,
+      "payout_mult": 1.23,
+      "est_prize_eok": 24.1,
       "hist_max_ov": 3,
       "never_won_before": true
     },
     {
       "game_no": 10,
       "main": [
-        9,
+        8,
         11,
+        13,
         14,
-        18,
-        23,
-        45
+        31,
+        35
       ],
-      "bonus": 4,
-      "sum": 120,
+      "bonus": 44,
+      "sum": 112,
       "odd": 4,
       "even": 2,
-      "ac": 8,
+      "ac": 9,
       "ev_score": 63.6,
-      "struct_ev_score": 64.1,
-      "temporal_delta": -0.5,
+      "struct_ev_score": 61.6,
+      "temporal_delta": 2.0,
       "payout_mult": 1.23,
       "est_prize_eok": 24.1,
       "hist_max_ov": 3,
@@ -254,293 +254,270 @@
     }
   ],
   "latest_check": {
-    "target_draw": 1254,
-    "generated_at": "2026-12-10 23:20:19 KST",
+    "target_draw": 1255,
+    "generated_at": "2026-12-13 20:23:58 KST",
     "status": "graded",
     "games": [
       {
         "game_no": 1,
         "main": [
-          2,
-          26,
-          27,
-          29,
+          3,
+          5,
           36,
+          37,
+          39,
           41
         ],
         "bonus": 4,
         "sum": 161,
-        "odd": 3,
-        "even": 3,
-        "ac": 10,
-        "ev_score": 81.4,
-        "struct_ev_score": 80.3,
-        "temporal_delta": 1.1,
-        "payout_mult": 1.46,
-        "est_prize_eok": 28.6
+        "odd": 5,
+        "even": 1,
+        "ac": 6,
+        "ev_score": 85.1,
+        "struct_ev_score": 79.4,
+        "temporal_delta": 5.7,
+        "payout_mult": 1.51,
+        "est_prize_eok": 29.6,
+        "hist_max_ov": 4,
+        "never_won_before": true
       },
       {
         "game_no": 2,
         "main": [
-          6,
           7,
-          32,
-          34,
-          43,
-          45
+          31,
+          35,
+          40,
+          41,
+          43
         ],
         "bonus": 4,
-        "sum": 167,
-        "odd": 3,
-        "even": 3,
-        "ac": 8,
-        "ev_score": 69.7,
-        "struct_ev_score": 66.3,
-        "temporal_delta": 3.4,
-        "payout_mult": 1.3,
-        "est_prize_eok": 25.5
+        "sum": 197,
+        "odd": 5,
+        "even": 1,
+        "ac": 10,
+        "ev_score": 79.4,
+        "struct_ev_score": 76.8,
+        "temporal_delta": 2.6,
+        "payout_mult": 1.43,
+        "est_prize_eok": 28.0,
+        "hist_max_ov": 3,
+        "never_won_before": true
       },
       {
         "game_no": 3,
         "main": [
-          1,
-          28,
-          35,
-          38,
-          42,
-          44
+          2,
+          24,
+          26,
+          27,
+          36,
+          42
         ],
         "bonus": 4,
-        "sum": 188,
-        "odd": 2,
-        "even": 4,
-        "ac": 9,
-        "ev_score": 75.0,
-        "struct_ev_score": 76.3,
-        "temporal_delta": -1.3,
-        "payout_mult": 1.37,
-        "est_prize_eok": 26.9
+        "sum": 157,
+        "odd": 1,
+        "even": 5,
+        "ac": 10,
+        "ev_score": 77.5,
+        "struct_ev_score": 74.8,
+        "temporal_delta": 2.7,
+        "payout_mult": 1.41,
+        "est_prize_eok": 27.5,
+        "hist_max_ov": 3,
+        "never_won_before": true
       },
       {
         "game_no": 4,
         "main": [
-          14,
-          15,
-          16,
-          20,
-          23,
-          39
+          1,
+          25,
+          28,
+          29,
+          32,
+          34
         ],
         "bonus": 4,
-        "sum": 127,
+        "sum": 149,
         "odd": 3,
         "even": 3,
-        "ac": 9,
-        "ev_score": 71.3,
-        "struct_ev_score": 68.0,
-        "temporal_delta": 3.3,
-        "payout_mult": 1.32,
-        "est_prize_eok": 25.9
+        "ac": 8,
+        "ev_score": 76.8,
+        "struct_ev_score": 78.1,
+        "temporal_delta": -1.3,
+        "payout_mult": 1.4,
+        "est_prize_eok": 27.3,
+        "hist_max_ov": 4,
+        "never_won_before": true
       },
       {
         "game_no": 5,
         "main": [
-          9,
-          22,
-          25,
-          29,
-          30,
-          33
-        ],
-        "bonus": 4,
-        "sum": 148,
-        "odd": 4,
-        "even": 2,
-        "ac": 7,
-        "ev_score": 62.4,
-        "struct_ev_score": 63.9,
-        "temporal_delta": -1.5,
-        "payout_mult": 1.22,
-        "est_prize_eok": 23.8
-      },
-      {
-        "game_no": 6,
-        "main": [
-          12,
-          16,
-          17,
-          18,
-          21,
-          43
-        ],
-        "bonus": 4,
-        "sum": 127,
-        "odd": 3,
-        "even": 3,
-        "ac": 7,
-        "ev_score": 69.8,
-        "struct_ev_score": 67.3,
-        "temporal_delta": 2.5,
-        "payout_mult": 1.3,
-        "est_prize_eok": 25.6
-      },
-      {
-        "game_no": 7,
-        "main": [
-          3,
-          4,
+          6,
+          8,
           32,
-          36,
-          37,
-          40
-        ],
-        "bonus": 44,
-        "sum": 152,
-        "odd": 2,
-        "even": 4,
-        "ac": 7,
-        "ev_score": 66.9,
-        "struct_ev_score": 67.7,
-        "temporal_delta": -0.8,
-        "payout_mult": 1.27,
-        "est_prize_eok": 24.9
-      },
-      {
-        "game_no": 8,
-        "main": [
-          10,
-          19,
-          22,
-          24,
-          41,
-          42
+          33,
+          35,
+          44
         ],
         "bonus": 4,
         "sum": 158,
         "odd": 2,
         "even": 4,
+        "ac": 8,
+        "ev_score": 76.2,
+        "struct_ev_score": 75.1,
+        "temporal_delta": 1.1,
+        "payout_mult": 1.39,
+        "est_prize_eok": 27.2,
+        "hist_max_ov": 4,
+        "never_won_before": true
+      },
+      {
+        "game_no": 6,
+        "main": [
+          4,
+          22,
+          23,
+          28,
+          30,
+          39
+        ],
+        "bonus": 44,
+        "sum": 146,
+        "odd": 2,
+        "even": 4,
         "ac": 10,
-        "ev_score": 63.9,
-        "struct_ev_score": 64.4,
-        "temporal_delta": -0.5,
-        "payout_mult": 1.23,
-        "est_prize_eok": 24.2
+        "ev_score": 73.5,
+        "struct_ev_score": 73.4,
+        "temporal_delta": 0.1,
+        "payout_mult": 1.35,
+        "est_prize_eok": 26.5,
+        "hist_max_ov": 3,
+        "never_won_before": true
+      },
+      {
+        "game_no": 7,
+        "main": [
+          14,
+          16,
+          17,
+          20,
+          21,
+          43
+        ],
+        "bonus": 4,
+        "sum": 131,
+        "odd": 3,
+        "even": 3,
+        "ac": 7,
+        "ev_score": 72.2,
+        "struct_ev_score": 71.3,
+        "temporal_delta": 0.9,
+        "payout_mult": 1.33,
+        "est_prize_eok": 26.1,
+        "hist_max_ov": 3,
+        "never_won_before": true
+      },
+      {
+        "game_no": 8,
+        "main": [
+          15,
+          19,
+          21,
+          26,
+          29,
+          38
+        ],
+        "bonus": 4,
+        "sum": 148,
+        "odd": 4,
+        "even": 2,
+        "ac": 10,
+        "ev_score": 66.7,
+        "struct_ev_score": 69.8,
+        "temporal_delta": -3.1,
+        "payout_mult": 1.27,
+        "est_prize_eok": 24.8,
+        "hist_max_ov": 3,
+        "never_won_before": true
       },
       {
         "game_no": 9,
         "main": [
-          5,
-          8,
-          22,
-          41,
-          43,
-          44
+          10,
+          12,
+          13,
+          42,
+          44,
+          45
         ],
         "bonus": 4,
-        "sum": 163,
-        "odd": 3,
-        "even": 3,
-        "ac": 8,
-        "ev_score": 74.1,
-        "struct_ev_score": 73.8,
-        "temporal_delta": 0.3,
-        "payout_mult": 1.36,
-        "est_prize_eok": 26.7
+        "sum": 166,
+        "odd": 2,
+        "even": 4,
+        "ac": 5,
+        "ev_score": 65.4,
+        "struct_ev_score": 67.6,
+        "temporal_delta": -2.2,
+        "payout_mult": 1.25,
+        "est_prize_eok": 24.5,
+        "hist_max_ov": 3,
+        "never_won_before": true
       },
       {
         "game_no": 10,
         "main": [
+          9,
           11,
-          13,
           14,
-          31,
-          35,
-          36
+          18,
+          23,
+          45
         ],
         "bonus": 4,
-        "sum": 140,
+        "sum": 120,
         "odd": 4,
         "even": 2,
         "ac": 8,
-        "ev_score": 66.3,
-        "struct_ev_score": 68.6,
-        "temporal_delta": -2.3,
-        "payout_mult": 1.26,
-        "est_prize_eok": 24.7
+        "ev_score": 63.6,
+        "struct_ev_score": 64.1,
+        "temporal_delta": -0.5,
+        "payout_mult": 1.23,
+        "est_prize_eok": 24.1,
+        "hist_max_ov": 3,
+        "never_won_before": true
       }
     ],
     "actual": {
-      "draw": 1254,
-      "date": "20261212",
+      "draw": 1255,
+      "date": "20261219",
       "main": [
-        24,
-        33,
-        36,
-        39,
-        41,
-        43
+        4,
+        14,
+        16,
+        23,
+        31,
+        45
       ],
-      "bonus": 23,
-      "r1_prize": 1465062394,
-      "r2_prize": 65993802,
-      "r3_prize": 1596973
+      "bonus": 27,
+      "r1_prize": 2038660849,
+      "r2_prize": 65162676,
+      "r3_prize": 1456484
     },
     "graded": [
       {
         "game_no": 1,
         "main": [
-          2,
-          26,
-          27,
-          29,
+          3,
+          5,
           36,
+          37,
+          39,
           41
         ],
         "bonus": 4,
-        "ev_score": 81.4,
-        "hits": [
-          36,
-          41
-        ],
-        "hit_cnt": 2,
-        "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 2,
-        "main": [
-          6,
-          7,
-          32,
-          34,
-          43,
-          45
-        ],
-        "bonus": 4,
-        "ev_score": 69.7,
-        "hits": [
-          43
-        ],
-        "hit_cnt": 1,
-        "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 3,
-        "main": [
-          1,
-          28,
-          35,
-          38,
-          42,
-          44
-        ],
-        "bonus": 4,
-        "ev_score": 75.0,
+        "ev_score": 85.1,
         "hits": [],
         "hit_cnt": 0,
         "bonus_hit": false,
@@ -549,6 +526,321 @@
         "is_winner": false
       },
       {
+        "game_no": 2,
+        "main": [
+          7,
+          31,
+          35,
+          40,
+          41,
+          43
+        ],
+        "bonus": 4,
+        "ev_score": 79.4,
+        "hits": [
+          31
+        ],
+        "hit_cnt": 1,
+        "bonus_hit": false,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 3,
+        "main": [
+          2,
+          24,
+          26,
+          27,
+          36,
+          42
+        ],
+        "bonus": 4,
+        "ev_score": 77.5,
+        "hits": [],
+        "hit_cnt": 0,
+        "bonus_hit": true,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 4,
+        "main": [
+          1,
+          25,
+          28,
+          29,
+          32,
+          34
+        ],
+        "bonus": 4,
+        "ev_score": 76.8,
+        "hits": [],
+        "hit_cnt": 0,
+        "bonus_hit": false,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 5,
+        "main": [
+          6,
+          8,
+          32,
+          33,
+          35,
+          44
+        ],
+        "bonus": 4,
+        "ev_score": 76.2,
+        "hits": [],
+        "hit_cnt": 0,
+        "bonus_hit": false,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 6,
+        "main": [
+          4,
+          22,
+          23,
+          28,
+          30,
+          39
+        ],
+        "bonus": 44,
+        "ev_score": 73.5,
+        "hits": [
+          4,
+          23
+        ],
+        "hit_cnt": 2,
+        "bonus_hit": false,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 7,
+        "main": [
+          14,
+          16,
+          17,
+          20,
+          21,
+          43
+        ],
+        "bonus": 4,
+        "ev_score": 72.2,
+        "hits": [
+          14,
+          16
+        ],
+        "hit_cnt": 2,
+        "bonus_hit": false,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 8,
+        "main": [
+          15,
+          19,
+          21,
+          26,
+          29,
+          38
+        ],
+        "bonus": 4,
+        "ev_score": 66.7,
+        "hits": [],
+        "hit_cnt": 0,
+        "bonus_hit": false,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 9,
+        "main": [
+          10,
+          12,
+          13,
+          42,
+          44,
+          45
+        ],
+        "bonus": 4,
+        "ev_score": 65.4,
+        "hits": [
+          45
+        ],
+        "hit_cnt": 1,
+        "bonus_hit": false,
+        "rank": 0,
+        "prize": 0,
+        "is_winner": false
+      },
+      {
+        "game_no": 10,
+        "main": [
+          9,
+          11,
+          14,
+          18,
+          23,
+          45
+        ],
+        "bonus": 4,
+        "ev_score": 63.6,
+        "hits": [
+          14,
+          23,
+          45
+        ],
+        "hit_cnt": 3,
+        "bonus_hit": false,
+        "rank": 5,
+        "prize": 5000,
+        "is_winner": true
+      }
+    ],
+    "has_winner": true,
+    "win_count": 1,
+    "best_rank": 5,
+    "best_hit": 3,
+    "rank_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 1
+    },
+    "winning_games": [
+      {
+        "game_no": 10,
+        "main": [
+          9,
+          11,
+          14,
+          18,
+          23,
+          45
+        ],
+        "bonus": 4,
+        "ev_score": 63.6,
+        "hits": [
+          14,
+          23,
+          45
+        ],
+        "hit_cnt": 3,
+        "bonus_hit": false,
+        "rank": 5,
+        "prize": 5000,
+        "is_winner": true
+      }
+    ],
+    "total_cost": 10000,
+    "total_prize": 5000,
+    "roi_pct": 50.0,
+    "checked_at": "2026-12-19 22:28:21 KST"
+  },
+  "cumulative": {
+    "weeks_checked": 2,
+    "weeks_with_win": 1,
+    "total_games": 20,
+    "total_win_games": 1,
+    "total_cost": 20000,
+    "total_prize": 5000,
+    "roi_pct": 25.0,
+    "rank_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 1
+    },
+    "best_rank": 5,
+    "best_hit": 3
+  },
+  "cross_draw_check": {
+    "last_draw": 1255,
+    "archived_rec_count": 3,
+    "prior_sets_checked": 1,
+    "latest_draw_has_delayed_win": true,
+    "latest_draw_delayed_win_count": 1,
+    "latest_draw_delayed_prize": 5000,
+    "latest_draw_delayed_best_hit": 3,
+    "latest_draw_delayed_best_rank": 5,
+    "latest_draw_delayed": [
+      {
+        "rec_draw": 1254,
+        "actual_draw": 1255,
+        "lag": 1,
+        "has_winner": true,
+        "win_count": 1,
+        "best_rank": 5,
+        "best_hit": 3,
+        "total_prize": 5000,
+        "winning_games": [
+          {
+            "game_no": 4,
+            "main": [
+              14,
+              15,
+              16,
+              20,
+              23,
+              39
+            ],
+            "hits": [
+              14,
+              16,
+              23
+            ],
+            "hit_cnt": 3,
+            "bonus_hit": false,
+            "rank": 5,
+            "prize": 5000
+          }
+        ],
+        "best_game": {
+          "game_no": 4,
+          "main": [
+            14,
+            15,
+            16,
+            20,
+            23,
+            39
+          ],
+          "hits": [
+            14,
+            16,
+            23
+          ],
+          "hit_cnt": 3,
+          "bonus_hit": false,
+          "rank": 5,
+          "prize": 5000
+        }
+      }
+    ],
+    "total_delayed_win_games": 1,
+    "total_delayed_prize": 5000,
+    "best_delayed_rank": 5,
+    "all_delayed_wins": [
+      {
+        "rec_draw": 1254,
+        "actual_draw": 1255,
+        "lag": 1,
         "game_no": 4,
         "main": [
           14,
@@ -558,201 +850,260 @@
           23,
           39
         ],
-        "bonus": 4,
-        "ev_score": 71.3,
         "hits": [
-          39
-        ],
-        "hit_cnt": 1,
-        "bonus_hit": true,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 5,
-        "main": [
-          9,
-          22,
-          25,
-          29,
-          30,
-          33
-        ],
-        "bonus": 4,
-        "ev_score": 62.4,
-        "hits": [
-          33
-        ],
-        "hit_cnt": 1,
-        "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 6,
-        "main": [
-          12,
-          16,
-          17,
-          18,
-          21,
-          43
-        ],
-        "bonus": 4,
-        "ev_score": 69.8,
-        "hits": [
-          43
-        ],
-        "hit_cnt": 1,
-        "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 7,
-        "main": [
-          3,
-          4,
-          32,
-          36,
-          37,
-          40
-        ],
-        "bonus": 44,
-        "ev_score": 66.9,
-        "hits": [
-          36
-        ],
-        "hit_cnt": 1,
-        "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 8,
-        "main": [
-          10,
-          19,
-          22,
-          24,
-          41,
-          42
-        ],
-        "bonus": 4,
-        "ev_score": 63.9,
-        "hits": [
-          24,
-          41
-        ],
-        "hit_cnt": 2,
-        "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 9,
-        "main": [
-          5,
-          8,
-          22,
-          41,
-          43,
-          44
-        ],
-        "bonus": 4,
-        "ev_score": 74.1,
-        "hits": [
-          41,
-          43
-        ],
-        "hit_cnt": 2,
-        "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
-      },
-      {
-        "game_no": 10,
-        "main": [
-          11,
-          13,
           14,
-          31,
-          35,
-          36
+          16,
+          23
         ],
-        "bonus": 4,
-        "ev_score": 66.3,
-        "hits": [
-          36
-        ],
-        "hit_cnt": 1,
+        "hit_cnt": 3,
         "bonus_hit": false,
-        "rank": 0,
-        "prize": 0,
-        "is_winner": false
+        "rank": 5,
+        "prize": 5000
       }
-    ],
-    "has_winner": false,
-    "win_count": 0,
-    "best_rank": 0,
-    "best_hit": 2,
-    "rank_counts": {
-      "1": 0,
-      "2": 0,
-      "3": 0,
-      "4": 0,
-      "5": 0
-    },
-    "winning_games": [],
-    "total_cost": 10000,
-    "total_prize": 0,
-    "roi_pct": 0.0,
-    "checked_at": "2026-12-12 23:13:22 KST"
-  },
-  "cumulative": {
-    "weeks_checked": 1,
-    "weeks_with_win": 0,
-    "total_games": 10,
-    "total_win_games": 0,
-    "total_cost": 10000,
-    "total_prize": 0,
-    "roi_pct": 0.0,
-    "rank_counts": {
-      "1": 0,
-      "2": 0,
-      "3": 0,
-      "4": 0,
-      "5": 0
-    },
-    "best_rank": 0,
-    "best_hit": 2
-  },
-  "cross_draw_check": {
-    "last_draw": 1254,
-    "archived_rec_count": 2,
-    "prior_sets_checked": 0,
-    "latest_draw_has_delayed_win": false,
-    "latest_draw_delayed_win_count": 0,
-    "latest_draw_delayed_prize": 0,
-    "latest_draw_delayed_best_hit": 0,
-    "latest_draw_delayed_best_rank": 0,
-    "latest_draw_delayed": [],
-    "total_delayed_win_games": 0,
-    "total_delayed_prize": 0,
-    "best_delayed_rank": 0,
-    "all_delayed_wins": []
+    ]
   },
   "archive": {
+    "1256": {
+      "target_draw": 1256,
+      "generated_at": "2026-12-19 22:29:01 KST",
+      "status": "pending",
+      "games": [
+        {
+          "game_no": 1,
+          "main": [
+            1,
+            29,
+            30,
+            32,
+            36,
+            38
+          ],
+          "bonus": 44,
+          "sum": 166,
+          "odd": 2,
+          "even": 4,
+          "ac": 8,
+          "ev_score": 86.6,
+          "struct_ev_score": 89.0,
+          "temporal_delta": -2.4,
+          "payout_mult": 1.54,
+          "est_prize_eok": 30.1,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        },
+        {
+          "game_no": 2,
+          "main": [
+            2,
+            34,
+            36,
+            39,
+            40,
+            43
+          ],
+          "bonus": 44,
+          "sum": 194,
+          "odd": 2,
+          "even": 4,
+          "ac": 8,
+          "ev_score": 84.7,
+          "struct_ev_score": 86.0,
+          "temporal_delta": -1.3,
+          "payout_mult": 1.51,
+          "est_prize_eok": 29.5,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        },
+        {
+          "game_no": 3,
+          "main": [
+            3,
+            22,
+            23,
+            27,
+            29,
+            45
+          ],
+          "bonus": 44,
+          "sum": 149,
+          "odd": 5,
+          "even": 1,
+          "ac": 10,
+          "ev_score": 80.9,
+          "struct_ev_score": 78.3,
+          "temporal_delta": 2.6,
+          "payout_mult": 1.45,
+          "est_prize_eok": 28.4,
+          "hist_max_ov": 4,
+          "never_won_before": true
+        },
+        {
+          "game_no": 4,
+          "main": [
+            4,
+            23,
+            25,
+            26,
+            28,
+            41
+          ],
+          "bonus": 44,
+          "sum": 147,
+          "odd": 3,
+          "even": 3,
+          "ac": 8,
+          "ev_score": 77.1,
+          "struct_ev_score": 73.6,
+          "temporal_delta": 3.5,
+          "payout_mult": 1.4,
+          "est_prize_eok": 27.4,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        },
+        {
+          "game_no": 5,
+          "main": [
+            12,
+            14,
+            16,
+            20,
+            21,
+            45
+          ],
+          "bonus": 44,
+          "sum": 128,
+          "odd": 2,
+          "even": 4,
+          "ac": 8,
+          "ev_score": 77.1,
+          "struct_ev_score": 70.3,
+          "temporal_delta": 6.8,
+          "payout_mult": 1.4,
+          "est_prize_eok": 27.4,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        },
+        {
+          "game_no": 6,
+          "main": [
+            5,
+            28,
+            31,
+            37,
+            39,
+            42
+          ],
+          "bonus": 44,
+          "sum": 182,
+          "odd": 4,
+          "even": 2,
+          "ac": 8,
+          "ev_score": 74.2,
+          "struct_ev_score": 74.0,
+          "temporal_delta": 0.2,
+          "payout_mult": 1.36,
+          "est_prize_eok": 26.7,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        },
+        {
+          "game_no": 7,
+          "main": [
+            7,
+            15,
+            18,
+            19,
+            41,
+            44
+          ],
+          "bonus": 4,
+          "sum": 144,
+          "odd": 4,
+          "even": 2,
+          "ac": 8,
+          "ev_score": 69.9,
+          "struct_ev_score": 71.5,
+          "temporal_delta": -1.6,
+          "payout_mult": 1.31,
+          "est_prize_eok": 25.6,
+          "hist_max_ov": 4,
+          "never_won_before": true
+        },
+        {
+          "game_no": 8,
+          "main": [
+            6,
+            10,
+            32,
+            33,
+            35,
+            44
+          ],
+          "bonus": 4,
+          "sum": 160,
+          "odd": 2,
+          "even": 4,
+          "ac": 10,
+          "ev_score": 68.9,
+          "struct_ev_score": 70.3,
+          "temporal_delta": -1.4,
+          "payout_mult": 1.29,
+          "est_prize_eok": 25.3,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        },
+        {
+          "game_no": 9,
+          "main": [
+            9,
+            15,
+            17,
+            21,
+            24,
+            43
+          ],
+          "bonus": 44,
+          "sum": 129,
+          "odd": 5,
+          "even": 1,
+          "ac": 9,
+          "ev_score": 63.9,
+          "struct_ev_score": 66.4,
+          "temporal_delta": -2.5,
+          "payout_mult": 1.23,
+          "est_prize_eok": 24.1,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        },
+        {
+          "game_no": 10,
+          "main": [
+            8,
+            11,
+            13,
+            14,
+            31,
+            35
+          ],
+          "bonus": 44,
+          "sum": 112,
+          "odd": 4,
+          "even": 2,
+          "ac": 9,
+          "ev_score": 63.6,
+          "struct_ev_score": 61.6,
+          "temporal_delta": 2.0,
+          "payout_mult": 1.23,
+          "est_prize_eok": 24.1,
+          "hist_max_ov": 3,
+          "never_won_before": true
+        }
+      ]
+    },
     "1255": {
       "target_draw": 1255,
       "generated_at": "2026-12-13 20:23:58 KST",
-      "status": "pending",
+      "status": "graded",
       "games": [
         {
           "game_no": 1,
@@ -984,7 +1335,269 @@
           "hist_max_ov": 3,
           "never_won_before": true
         }
-      ]
+      ],
+      "actual": {
+        "draw": 1255,
+        "date": "20261219",
+        "main": [
+          4,
+          14,
+          16,
+          23,
+          31,
+          45
+        ],
+        "bonus": 27,
+        "r1_prize": 2038660849,
+        "r2_prize": 65162676,
+        "r3_prize": 1456484
+      },
+      "graded": [
+        {
+          "game_no": 1,
+          "main": [
+            3,
+            5,
+            36,
+            37,
+            39,
+            41
+          ],
+          "bonus": 4,
+          "ev_score": 85.1,
+          "hits": [],
+          "hit_cnt": 0,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 2,
+          "main": [
+            7,
+            31,
+            35,
+            40,
+            41,
+            43
+          ],
+          "bonus": 4,
+          "ev_score": 79.4,
+          "hits": [
+            31
+          ],
+          "hit_cnt": 1,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 3,
+          "main": [
+            2,
+            24,
+            26,
+            27,
+            36,
+            42
+          ],
+          "bonus": 4,
+          "ev_score": 77.5,
+          "hits": [],
+          "hit_cnt": 0,
+          "bonus_hit": true,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 4,
+          "main": [
+            1,
+            25,
+            28,
+            29,
+            32,
+            34
+          ],
+          "bonus": 4,
+          "ev_score": 76.8,
+          "hits": [],
+          "hit_cnt": 0,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 5,
+          "main": [
+            6,
+            8,
+            32,
+            33,
+            35,
+            44
+          ],
+          "bonus": 4,
+          "ev_score": 76.2,
+          "hits": [],
+          "hit_cnt": 0,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 6,
+          "main": [
+            4,
+            22,
+            23,
+            28,
+            30,
+            39
+          ],
+          "bonus": 44,
+          "ev_score": 73.5,
+          "hits": [
+            4,
+            23
+          ],
+          "hit_cnt": 2,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 7,
+          "main": [
+            14,
+            16,
+            17,
+            20,
+            21,
+            43
+          ],
+          "bonus": 4,
+          "ev_score": 72.2,
+          "hits": [
+            14,
+            16
+          ],
+          "hit_cnt": 2,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 8,
+          "main": [
+            15,
+            19,
+            21,
+            26,
+            29,
+            38
+          ],
+          "bonus": 4,
+          "ev_score": 66.7,
+          "hits": [],
+          "hit_cnt": 0,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 9,
+          "main": [
+            10,
+            12,
+            13,
+            42,
+            44,
+            45
+          ],
+          "bonus": 4,
+          "ev_score": 65.4,
+          "hits": [
+            45
+          ],
+          "hit_cnt": 1,
+          "bonus_hit": false,
+          "rank": 0,
+          "prize": 0,
+          "is_winner": false
+        },
+        {
+          "game_no": 10,
+          "main": [
+            9,
+            11,
+            14,
+            18,
+            23,
+            45
+          ],
+          "bonus": 4,
+          "ev_score": 63.6,
+          "hits": [
+            14,
+            23,
+            45
+          ],
+          "hit_cnt": 3,
+          "bonus_hit": false,
+          "rank": 5,
+          "prize": 5000,
+          "is_winner": true
+        }
+      ],
+      "has_winner": true,
+      "win_count": 1,
+      "best_rank": 5,
+      "best_hit": 3,
+      "rank_counts": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 1
+      },
+      "winning_games": [
+        {
+          "game_no": 10,
+          "main": [
+            9,
+            11,
+            14,
+            18,
+            23,
+            45
+          ],
+          "bonus": 4,
+          "ev_score": 63.6,
+          "hits": [
+            14,
+            23,
+            45
+          ],
+          "hit_cnt": 3,
+          "bonus_hit": false,
+          "rank": 5,
+          "prize": 5000,
+          "is_winner": true
+        }
+      ],
+      "total_cost": 10000,
+      "total_prize": 5000,
+      "roi_pct": 50.0,
+      "checked_at": "2026-12-19 22:28:21 KST"
     },
     "1254": {
       "target_draw": 1254,
